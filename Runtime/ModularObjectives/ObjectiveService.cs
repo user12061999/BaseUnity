@@ -53,18 +53,30 @@ namespace BaseUnity.EconomyModules
             var matches=definitions.Where(d=>d.eventId==eventId).ToArray();if(matches.Length==0)return TransactionResult.Rejected;
             long day=Day;
             return store.Transact(group+":event:"+receipt,tx=> {
-                tx.Write(group+":day",day);
+                PruneOtherDays(tx,day);tx.Write(group+":day",day);
                 foreach(var d in matches) { string key=Key(d,day)+":progress";long previous=tx.Read(key);tx.Write(key,previous>=d.target?previous:previous+Math.Min(amount,d.target-previous)); }
                 return true;
-            });
+            },ReceiptRetention.Recent);
         }
         public TransactionResult Claim(string id)
         {
             var d=definitions.FirstOrDefault(x=>x.id==id)??throw new ArgumentException("Unknown objective");long day=Day;string key=Key(d,day);
             return store.Transact(key+":reward",tx=> {
                 if(tx.Read(key+":progress")<d.target||tx.Read(key+":claimed")!=0)return false;
-                tx.Grant(d.rewards);tx.Write(key+":claimed",1);tx.Write(group+":day",day);return true;
-            });
+                PruneOtherDays(tx,day);tx.Grant(d.rewards);tx.Write(key+":claimed",1);tx.Write(group+":day",day);return true;
+            },ReceiptRetention.Recent);
+        }
+        /// <summary>Daily objectives keep only the current day's keys so the save does not grow every day.</summary>
+        private void PruneOtherDays(EconomyTransaction tx,long day)
+        {
+            string current=":"+day+":";
+            foreach(var d in definitions)
+            {
+                if(!d.dailyReset)continue;
+                string prefix=group+":"+d.id+":";
+                foreach(string key in tx.Keys(prefix))
+                    if(string.CompareOrdinal(key,prefix.Length-1,current,0,current.Length)!=0)tx.Delete(key);
+            }
         }
         public void Dispose() { subscription?.Dispose(); }
     }

@@ -45,7 +45,7 @@ namespace BaseUnity.Energy
             if(tx==null)throw new ArgumentNullException(nameof(tx));if(amount<1)throw new ArgumentOutOfRangeException(nameof(amount));
             var value=Project(tx.Read,Now);if(value.value>=Capacity)return false;value.value=(int)Math.Min(Capacity,(long)value.value+amount);if(value.value==Capacity)value.anchor=Math.Max(Now,value.anchor);Write(tx,value);return true;
         }
-        public TransactionResult Consume(int amount,string receipt) { EconomyStore.ValidateKey(receipt);if(amount<1)throw new ArgumentOutOfRangeException(nameof(amount));return store.Transact(prefix+"consume:"+receipt,tx=>ConsumeInto(tx,amount)); }
-        public TransactionResult Grant(int amount,string receipt) { EconomyStore.ValidateKey(receipt);if(amount<1)throw new ArgumentOutOfRangeException(nameof(amount));return store.Transact(prefix+"grant:"+receipt,tx=>GrantInto(tx,amount)); }
+        public TransactionResult Consume(int amount,string receipt) { EconomyStore.ValidateKey(receipt);if(amount<1)throw new ArgumentOutOfRangeException(nameof(amount));return store.Transact(prefix+"consume:"+receipt,tx=>ConsumeInto(tx,amount),ReceiptRetention.Recent); }
+        public TransactionResult Grant(int amount,string receipt) { EconomyStore.ValidateKey(receipt);if(amount<1)throw new ArgumentOutOfRangeException(nameof(amount));return store.Transact(prefix+"grant:"+receipt,tx=>GrantInto(tx,amount),ReceiptRetention.Recent); }
     }
 }

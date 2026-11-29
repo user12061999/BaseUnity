@@ -16,6 +16,8 @@
         "Runtime/Core/ServiceRegistry.cs",
         "Runtime/Core/StateMachine.cs",
         "Runtime/Core/BuildEnvironment.cs",
+        "Runtime/Core/UtcClock.cs",
+        "Runtime/Core/Entitlements.cs",
         "Runtime/Time/TimerService.cs"
       ]
     },
@@ -60,6 +62,106 @@
       "files": [
         "Runtime/Audio/AudioService.cs",
         "Runtime/Audio/AudioModule.cs"
+      ]
+    },
+    {
+      "id": "time-guard",
+      "name": "Time Guard",
+      "package": "com.baseunity.time-guard",
+      "assembly": "BaseUnity.TimeGuard",
+      "description": "Clock that ignores device rollbacks and accepts trusted server time; used by Daily, Energy and Quests when installed.",
+      "requires": [
+        "core",
+        "save"
+      ],
+      "references": [
+        "BaseUnity.Core",
+        "BaseUnity.Save"
+      ],
+      "engineDependencies": [],
+      "files": [
+        "Runtime/ModularTimeGuard/GuardedUtcClock.cs",
+        "Runtime/ModularTimeGuard/TimeGuardModule.cs"
+      ]
+    },
+    {
+      "id": "server-time",
+      "name": "Server time",
+      "package": "com.baseunity.server-time",
+      "assembly": "BaseUnity.ServerTime",
+      "description": "Corrects Time Guard from the Date header of your HTTPS endpoint at start and on resume; stops forward clock cheats.",
+      "requires": [
+        "time-guard"
+      ],
+      "references": [
+        "BaseUnity.Core",
+        "BaseUnity.TimeGuard"
+      ],
+      "engineDependencies": [],
+      "files": [
+        "Runtime/ModularServerTime/ServerTimeService.cs",
+        "Runtime/ModularServerTime/ServerTimeModule.cs"
+      ]
+    },
+    {
+      "id": "remote-config",
+      "name": "Remote config",
+      "package": "com.baseunity.remote-config",
+      "assembly": "BaseUnity.RemoteConfig",
+      "description": "Typed remote values over a defaults asset, cached for offline launches, applied now or next launch. Source is pluggable.",
+      "requires": [
+        "core",
+        "save"
+      ],
+      "references": [
+        "BaseUnity.Core",
+        "BaseUnity.Save"
+      ],
+      "engineDependencies": [
+        "com.unity.modules.jsonserialize@1.0.0"
+      ],
+      "files": [
+        "Runtime/ModularRemoteConfig/RemoteConfigService.cs",
+        "Runtime/ModularRemoteConfig/RemoteConfigModule.cs",
+        "Runtime/ModularRemoteConfig/RemoteConfigDefaults.cs"
+      ]
+    },
+    {
+      "id": "analytics",
+      "name": "Analytics",
+      "package": "com.baseunity.analytics",
+      "assembly": "BaseUnity.Analytics",
+      "description": "Provider-independent events with Firebase-safe name rules, consent switch, buffering and standard game events.",
+      "requires": [
+        "core"
+      ],
+      "references": [
+        "BaseUnity.Core"
+      ],
+      "engineDependencies": [],
+      "files": [
+        "Runtime/ModularAnalytics/AnalyticsService.cs",
+        "Runtime/ModularAnalytics/AnalyticsModule.cs"
+      ]
+    },
+    {
+      "id": "analytics-gameflow",
+      "name": "Analytics GameFlow bridge",
+      "package": "com.baseunity.analytics-gameflow",
+      "assembly": "BaseUnity.AnalyticsGameFlow",
+      "description": "Sends level_start and level_end from GameFlow automatically.",
+      "requires": [
+        "analytics",
+        "gameflow"
+      ],
+      "references": [
+        "BaseUnity.Core",
+        "BaseUnity.Analytics",
+        "BaseUnity.Flow"
+      ],
+      "engineDependencies": [],
+      "files": [
+        "Runtime/ModularAnalyticsGameFlow/AnalyticsGameFlowModule.cs"
       ]
     },
     {
@@ -170,6 +272,66 @@
       "engineDependencies": [],
       "files": [
         "Runtime/PortableFlowUI/GameFlowView.cs"
+      ]
+    },
+    {
+      "id": "popups",
+      "name": "Popups & badges",
+      "package": "com.baseunity.popups",
+      "assembly": "BaseUnity.Popups",
+      "description": "Priority popup queue with scopes and suspension, plus red-dot badge counters. No UI dependency.",
+      "requires": [
+        "core"
+      ],
+      "references": [
+        "BaseUnity.Core"
+      ],
+      "engineDependencies": [],
+      "files": [
+        "Runtime/ModularPopups/PopupQueue.cs",
+        "Runtime/ModularPopups/PopupModule.cs"
+      ]
+    },
+    {
+      "id": "popups-ui",
+      "name": "Popups UI",
+      "package": "com.baseunity.popups-ui",
+      "assembly": "BaseUnity.PopupsUI",
+      "description": "Unity UI presenter for the popup queue and badge dots.",
+      "requires": [
+        "popups",
+        "ui"
+      ],
+      "references": [
+        "BaseUnity.Core",
+        "BaseUnity.Popups",
+        "Unity.ugui"
+      ],
+      "engineDependencies": [],
+      "files": [
+        "Runtime/ModularPopupsUI/PopupView.cs",
+        "Runtime/ModularPopupsUI/BadgeView.cs"
+      ]
+    },
+    {
+      "id": "rate-prompt",
+      "name": "Rate prompt",
+      "package": "com.baseunity.rate-prompt",
+      "assembly": "BaseUnity.RatePrompt",
+      "description": "Asks happy players for a store rating after enough wins/sessions/days, with a pre-prompt popup, decline cooldown and native iOS review.",
+      "requires": [
+        "popups",
+        "save"
+      ],
+      "references": [
+        "BaseUnity.Core",
+        "BaseUnity.Save",
+        "BaseUnity.Popups"
+      ],
+      "engineDependencies": [],
+      "files": [
+        "Runtime/ModularRatePrompt/RatePromptService.cs",
+        "Runtime/ModularRatePrompt/RatePromptModule.cs"
       ]
     },
     {
@@ -528,6 +690,29 @@
       ]
     },
     {
+      "id": "ad-placements",
+      "name": "Ad placements",
+      "package": "com.baseunity.ad-placements",
+      "assembly": "BaseUnity.AdPlacements",
+      "description": "Interstitial frequency rules: free first levels, every Nth completion, spacing, quiet time after rewarded, session/day caps, remove_ads; remote-overridable.",
+      "requires": [
+        "ads",
+        "save"
+      ],
+      "references": [
+        "BaseUnity.Core",
+        "BaseUnity.Save",
+        "BaseUnity.IntegrationCore",
+        "BaseUnity.Consent",
+        "BaseUnity.Ads"
+      ],
+      "engineDependencies": [],
+      "files": [
+        "Runtime/ModularAdPlacements/InterstitialPolicy.cs",
+        "Runtime/ModularAdPlacements/AdPlacementModule.cs"
+      ]
+    },
+    {
       "id": "firebase",
       "name": "Firebase",
       "package": "com.baseunity.firebase",
@@ -545,6 +730,29 @@
         "Runtime/Features/FirebaseContracts.cs",
         "Runtime/Features/FirebaseService.cs",
         "Runtime/ModularFirebase/FirebaseModule.cs"
+      ]
+    },
+    {
+      "id": "firebase-bridges",
+      "name": "Firebase analytics + remote config bridge",
+      "package": "com.baseunity.firebase-bridges",
+      "assembly": "BaseUnity.FirebaseBridges",
+      "description": "Routes Analytics events to Firebase and lets Remote Config fetch from Firebase Remote Config.",
+      "requires": [
+        "firebase",
+        "analytics",
+        "remote-config"
+      ],
+      "references": [
+        "BaseUnity.Core",
+        "BaseUnity.IntegrationCore",
+        "BaseUnity.Firebase",
+        "BaseUnity.Analytics",
+        "BaseUnity.RemoteConfig"
+      ],
+      "engineDependencies": [],
+      "files": [
+        "Runtime/ModularFirebaseBridges/FirebaseBridgesModule.cs"
       ]
     },
     {
@@ -692,6 +900,92 @@
       ]
     },
     {
+      "id": "purchasing",
+      "name": "In-app purchases",
+      "package": "com.baseunity.purchasing",
+      "assembly": "BaseUnity.Purchasing",
+      "description": "Store order -> server receipt check -> atomic Wallet grant -> confirm. Consumables, non-consumables and entitlements such as remove_ads. Select a store adapter or simulation separately.",
+      "requires": [
+        "wallet-rewards"
+      ],
+      "references": [
+        "BaseUnity.Core",
+        "BaseUnity.Wallet"
+      ],
+      "engineDependencies": [],
+      "files": [
+        "Runtime/ModularPurchasing/PurchaseContracts.cs",
+        "Runtime/ModularPurchasing/PurchaseService.cs",
+        "Runtime/ModularPurchasing/PurchaseModule.cs",
+        "Runtime/ModularPurchasing/ServerPurchaseVerifier.cs",
+        "Runtime/ModularPurchasing/PurchaseCatalog.cs"
+      ]
+    },
+    {
+      "id": "purchasing-simulation",
+      "name": "Purchasing simulation",
+      "package": "com.baseunity.purchasing-simulation",
+      "assembly": "BaseUnity.PurchasingSimulation",
+      "description": "Editor/development-only fake store and verifier; throws in release builds.",
+      "requires": [
+        "purchasing"
+      ],
+      "references": [
+        "BaseUnity.Purchasing",
+        "BaseUnity.Wallet"
+      ],
+      "engineDependencies": [],
+      "files": [
+        "Runtime/ModularPurchasingSimulation/SimulatedPurchaseProvider.cs",
+        "Runtime/ModularPurchasingSimulation/SimulatedPurchaseVerifier.cs"
+      ]
+    },
+    {
+      "id": "purchasing-unity-iap",
+      "name": "Unity IAP adapter",
+      "package": "com.baseunity.purchasing-unity-iap",
+      "assembly": "BaseUnity.PurchasingUnityIap",
+      "description": "Unity IAP 5 store adapter for Google Play and the App Store. Installs com.unity.purchasing.",
+      "requires": [
+        "purchasing"
+      ],
+      "references": [
+        "BaseUnity.Purchasing",
+        "BaseUnity.Wallet",
+        "Unity.Purchasing",
+        "Unity.Purchasing.Stores"
+      ],
+      "engineDependencies": [
+        "com.unity.purchasing@5.4.4"
+      ],
+      "files": [
+        "Samples~/Integrations/UnityPurchasing/UnityIapPurchaseProvider.cs"
+      ]
+    },
+    {
+      "id": "purchasing-ui",
+      "name": "Purchasing UI",
+      "package": "com.baseunity.purchasing-ui",
+      "assembly": "BaseUnity.PurchasingUI",
+      "description": "IAP product card with localized store price and owned state, plus a Restore Purchases button.",
+      "requires": [
+        "purchasing",
+        "wallet-ui"
+      ],
+      "references": [
+        "BaseUnity.Core",
+        "BaseUnity.Wallet",
+        "BaseUnity.WalletUI",
+        "BaseUnity.Purchasing",
+        "Unity.ugui"
+      ],
+      "engineDependencies": [],
+      "files": [
+        "Runtime/ModularPurchasingUI/StoreProductView.cs",
+        "Runtime/ModularPurchasingUI/RestorePurchasesView.cs"
+      ]
+    },
+    {
       "id": "energy",
       "name": "Energy",
       "package": "com.baseunity.energy",
@@ -812,7 +1106,8 @@
         "localization-ui",
         "energy-ui",
         "player-progression-ui",
-        "progression-events"
+        "progression-events",
+        "time-guard"
       ],
       "references": [
         "BaseUnity.Core",

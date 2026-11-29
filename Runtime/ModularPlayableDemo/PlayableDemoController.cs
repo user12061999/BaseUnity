@@ -36,7 +36,7 @@ namespace BaseUnity.Demo
                 cost=config.energyPerRun;firstTarget=config.firstTargetCount;step=config.additionalTargetsPerLevel;seconds=config.roundSeconds;refillAmount=config.refillAmount;refillPrice=config.refillCoinPrice;
                 if(cost>energy.Capacity)throw new InvalidOperationException("Run energy cost exceeds capacity");
                 if(flow.Phase==GamePhase.Bootstrap||flow.Phase==GamePhase.Home) {
-                    long highest=store.Keys("flow:").Where(k=>k.EndsWith(":level",StringComparison.Ordinal)&&store.Read(k.Substring(0,k.Length-6)+":won")==1).Select(store.Read).DefaultIfEmpty(0).Max();
+                    long highest=Math.Max(store.Read("flow.stats:best_won_level"),store.Keys("flow:").Where(k=>k.EndsWith(":level",StringComparison.Ordinal)&&store.Read(k.Substring(0,k.Length-6)+":won")==1).Select(store.Read).DefaultIfEmpty(0).Max());
                     int level=(int)Math.Min(flow.LevelCount,Math.Max(store.Read("demo:level"),highest>=flow.LevelCount?flow.LevelCount:highest+1));
                     flow.RestoreLevel(Math.Max(1,level));
                 }
@@ -68,7 +68,7 @@ namespace BaseUnity.Demo
         private bool PayEntry()
         {
             try {
-                var result=store.Transact("demo.entry:"+activeRun,tx=> { if(!energy.ConsumeInto(tx,cost))return false;tx.Write("demo:level",flow.Level);return true; });
+                var result=store.Transact("demo.entry:"+activeRun,tx=> { if(!energy.ConsumeInto(tx,cost))return false;tx.Write("demo:level",flow.Level);return true; },ReceiptRetention.Recent);
                 if(result==TransactionResult.Rejected) { if(statusLabel)statusLabel.text="Not enough energy";return false; }
                 paid=true;beforeCoins=store.Balance("coin");beforeXp=progression.TotalExperience;return true;
             } catch(Exception error) { if(statusLabel)statusLabel.text="Could not save. Please retry.";Debug.LogException(error,this);return false; }
@@ -114,7 +114,7 @@ namespace BaseUnity.Demo
             try {
                 var result=store.Transact("demo.refill:"+Guid.NewGuid().ToString("N"),tx=> {
                     if(!energy.GrantInto(tx,refillAmount))return false;return tx.Spend("coin",refillPrice);
-                });
+                },ReceiptRetention.Recent);
                 if(statusLabel)statusLabel.text=result==TransactionResult.Success?"Energy received":"Not available";
             } catch(Exception error) { if(statusLabel)statusLabel.text="Could not save. Please retry.";Debug.LogException(error,this); }
         }

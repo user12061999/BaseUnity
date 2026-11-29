@@ -6,6 +6,6 @@ namespace BaseUnity.Energy
     {
         public EnergyConfig config;
         public override int Priority => -60;
-        public override void Install(ModuleBootstrap bootstrap) { bootstrap.Services.Register(new EnergyService(bootstrap.Services.Get<EconomyStore>(),config)); }
+        public override void Install(ModuleBootstrap bootstrap) { bootstrap.Services.Register(new EnergyService(bootstrap.Services.Get<EconomyStore>(),config,UtcClock.Resolve(bootstrap.Services))); }
     }
 }

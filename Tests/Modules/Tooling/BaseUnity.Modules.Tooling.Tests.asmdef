@@ -1,0 +1,33 @@
+{
+  "name": "BaseUnity.Modules.Tooling.Tests",
+  "references": [
+    "BaseUnity.ModuleManager",
+    "BaseUnity.Core",
+    "BaseUnity.Save",
+    "BaseUnity.Wallet",
+    "BaseUnity.Purchasing",
+    "BaseUnity.TimeGuard",
+    "BaseUnity.ServerTime",
+    "BaseUnity.IntegrationCore",
+    "BaseUnity.Firebase",
+    "BaseUnity.FirebaseBridges"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "BASEUNITY_TOOLING_PURCHASING",
+    "BASEUNITY_TOOLING_BRIDGES",
+    "BASEUNITY_TOOLING_SERVERTIME"
+  ],
+  "versionDefines": [
+    { "name": "com.baseunity.purchasing", "expression": "0.0.0", "define": "BASEUNITY_TOOLING_PURCHASING" },
+    { "name": "com.baseunity.firebase-bridges", "expression": "0.0.0", "define": "BASEUNITY_TOOLING_BRIDGES" },
+    { "name": "com.baseunity.server-time", "expression": "0.0.0", "define": "BASEUNITY_TOOLING_SERVERTIME" }
+  ],
+  "autoReferenced": false
+}

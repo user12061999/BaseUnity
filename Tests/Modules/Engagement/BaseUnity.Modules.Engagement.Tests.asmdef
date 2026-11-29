@@ -1,0 +1,26 @@
+{
+  "name": "BaseUnity.Modules.Engagement.Tests",
+  "references": [
+    "BaseUnity.Core",
+    "BaseUnity.Save",
+    "BaseUnity.Popups",
+    "BaseUnity.RatePrompt",
+    "BaseUnity.AdPlacements"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "BASEUNITY_RATE_TESTS",
+    "BASEUNITY_ADPLACEMENT_TESTS"
+  ],
+  "versionDefines": [
+    { "name": "com.baseunity.rate-prompt", "expression": "0.0.0", "define": "BASEUNITY_RATE_TESTS" },
+    { "name": "com.baseunity.ad-placements", "expression": "0.0.0", "define": "BASEUNITY_ADPLACEMENT_TESTS" }
+  ],
+  "autoReferenced": false
+}

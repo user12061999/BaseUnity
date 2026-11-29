@@ -31,7 +31,7 @@ namespace BaseUnity.Progression
                 long highest=Math.Max(1,tx.Read(prefix+"rewardedLevel"));long gained=Math.Max(0,after-Math.Max(highest,before));
                 if(gained>0)tx.Grant(rewards.Select(r=>new EconomyReward { kind=r.kind,id=r.id,amount=checked(r.amount*gained) }));
                 tx.Write(prefix+"xp",next);tx.Write(prefix+"rewardedLevel",Math.Max(highest,after));return true;
-            });
+            },ReceiptRetention.Recent);
         }
     }
 }

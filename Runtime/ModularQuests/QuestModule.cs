@@ -12,6 +12,6 @@ namespace BaseUnity.EconomyModules
         public QuestCatalog catalog;
         public override int Priority => -60;
         public override void Install(ModuleBootstrap bootstrap)
-        { bootstrap.Services.Register(new QuestService(bootstrap.Services.Get<EconomyStore>(),catalog?catalog.objectives:new ObjectiveDefinition[0],bootstrap.Services.Get<EventBus>())); }
+        { bootstrap.Services.Register(new QuestService(bootstrap.Services.Get<EconomyStore>(),catalog?catalog.objectives:new ObjectiveDefinition[0],bootstrap.Services.Get<EventBus>(),UtcClock.Resolve(bootstrap.Services))); }
     }
 }

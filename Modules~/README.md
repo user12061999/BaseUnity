@@ -1,6 +1,6 @@
-# BaseUnity selective modules — v0.27
+# BaseUnity selective modules — v0.28
 
-Các module cài riêng: **Core, Save, Audio, Pooling, MobileInput, GameFlow, UI, Wallet/Rewards, Shop, Daily Reward, Quests, Achievements, Energy, Player Progression**.
+Các module cài riêng: **Core, Save, Audio, Pooling, MobileInput, GameFlow, UI, Wallet/Rewards, Shop, Daily Reward, Quests, Achievements, Energy, Player Progression, Purchasing (IAP), Popups, Time Guard, Server Time, Remote Config, Analytics**.
 Mỗi chức năng kinh tế có UI module riêng; prefab mẫu chỉ sinh khi bấm tạo mẫu. Source chỉ được đóng gói theo catalog.
 Localization, GameFlow Economy, Ads/Consent/Firebase facades, simulation và SDK adapter cũng có package riêng. Các package SDK không kèm SDK vendor. Save/config legacy không tự migrate.
 
@@ -61,7 +61,21 @@ Source submodule vẫn ở Tools, giúp theo dõi phiên bản và cập nhật.
 | Energy UI | energy + wallet-ui + energy-ui | BaseUnity.EnergyUI |
 | Player Progression UI | player-progression + wallet-ui + player-progression-ui | BaseUnity.ProgressionUI |
 | XP event bridge | player-progression + objectives + progression-events | BaseUnity.ProgressionEvents |
-| Complete Playable Demo | Flow/Economy/UI/Localization/Energy/XP và bridge cần thiết | BaseUnity.PlayableDemo |
+| Complete Playable Demo | Flow/Economy/UI/Localization/Energy/XP/Time Guard và bridge cần thiết | BaseUnity.PlayableDemo |
+| Time Guard | core + save + time-guard | BaseUnity.TimeGuard |
+| Server Time | time-guard + server-time | BaseUnity.ServerTime |
+| Purchasing (IAP) | wallet-rewards + purchasing | BaseUnity.Purchasing |
+| Purchasing simulation | purchasing + purchasing-simulation | BaseUnity.PurchasingSimulation |
+| Unity IAP adapter | purchasing + purchasing-unity-iap + com.unity.purchasing | BaseUnity.PurchasingUnityIap |
+| Popups | core + popups | BaseUnity.Popups |
+| Popups UI | popups + ui + popups-ui | BaseUnity.PopupsUI |
+| Remote Config | core + save + remote-config | BaseUnity.RemoteConfig |
+| Analytics | core + analytics | BaseUnity.Analytics |
+| Analytics GameFlow bridge | analytics + gameflow + analytics-gameflow | BaseUnity.AnalyticsGameFlow |
+| Firebase bridges | firebase + analytics + remote-config + firebase-bridges | BaseUnity.FirebaseBridges |
+| Purchasing UI | purchasing + wallet-ui + purchasing-ui | BaseUnity.PurchasingUI |
+| Ad placements | ads + save + ad-placements | BaseUnity.AdPlacements |
+| Rate prompt | popups + save + rate-prompt | BaseUnity.RatePrompt |
 
 Core có EventBus, ServiceRegistry, StateMachine, TimerService, BuildEnvironment và ModuleBootstrap.
 Không có Save/Audio/Input/FeatureConfig hoặc SDK trong Core.
@@ -495,3 +509,79 @@ hoặc **Tools > BaseUnity > Review Module Updates**.
 Theo yêu cầu mới, đợt này **chỉ cập nhật code**: không chạy Unity, test suite, build APK hoặc thử thiết bị/SDK.
 Các số kiểm chứng v0.23–v0.26 ở trên là lịch sử, không phải kết quả của v0.27.
 Bộ demo/generator và luồng update cần được compile/chạy thử khi bạn chủ động quay lại bước kiểm thử.
+
+## Module mới (v0.28)
+
+### Save Economy có giới hạn
+
+- `Transact(receipt, change, ReceiptRetention.Recent)` chỉ giữ 512 receipt gần nhất (đổi bằng tham số
+  `recentReceiptCapacity` của EconomyStore). Dùng cho sự kiện nhiều và giao dịch đã tự kiểm tra trạng thái (cooldown, cờ claimed, RunId).
+  `Permanent` (mặc định, giữ API cũ) dành cho quà một lần, mua IAP, mua Shop.
+- Objectives, Energy, XP, Daily, Flow reward và demo đã chuyển sang Recent. Quest ngày cũ bị xóa khi sang ngày mới.
+- Lượt chơi đã giao thưởng được gộp vào `flow.stats:runs`, `flow.stats:wins`, `flow.stats:best_won_level`
+  (hằng số trên `FlowEconomyBridge`). Save v0.27 được gộp một lần khi khởi động; save cũ vẫn đọc được, không cần migration.
+- `EconomyTransaction.Delete(key)` và `Keys(prefix)` cho phép module tự dọn dữ liệu của mình trong cùng giao dịch.
+
+### Time Guard và Server Time
+
+- Gắn **TimeGuardModule** cùng root bootstrap. Nó đăng ký `IUtcClock`; Daily, Energy, Quests, Achievements tự dùng.
+  Trong một phiên, giờ tăng theo bộ đếm đơn điệu nên đổi giờ máy khi đang chơi không có tác dụng.
+  Giữa các phiên, chỉnh lùi giờ bị bỏ qua (`RollbackDetected`), chỉnh tới vẫn được chấp nhận vì không phân biệt được với thời gian thật trôi qua.
+- Muốn chặn chỉnh tới, cài **server-time**, gắn **ServerTimeModule** và nhập `endpoint` HTTPS của server bạn tin tưởng
+  (đọc header `Date`, sai số dưới 1 giây). Đồng bộ lúc khởi động và khi quay lại app (tối thiểu cách 300 giây).
+  Offset được lưu, nên lần mở sau khi offline vẫn dùng giờ đã hiệu chỉnh. Có thể tự viết `IServerTimeSource`.
+
+### Purchasing (IAP)
+
+- Tạo **Create > BaseUnity > Purchasing > Catalog**: mỗi sản phẩm có id, androidId/iosId (trống thì dùng id), loại
+  Consumable/NonConsumable, phần thưởng Wallet và entitlement tùy chọn (ví dụ `remove_ads`).
+- Gắn **PurchaseModule**, chọn provider (Unity IAP hoặc simulation) và **verifier bắt buộc**.
+  Bản release dùng `ServerPurchaseVerifier` (POST JSON tới HTTPS endpoint, cần trả `valid/transactionId/productId`).
+- Luồng: store báo order → verifier → một giao dịch Wallet với receipt vĩnh viễn `iap:<transactionId>` → confirm với store.
+  Lỗi mạng/lỗi lưu giữ order ở trạng thái pending, thử lại khi quay lại app hoặc gọi `RetryPendingAsync()`.
+  Store gửi lại order đã cấp thì chỉ confirm, không cấp lần hai. Non-consumable restore trên máy mới không cộng thưởng hai lần.
+- API: `BuyAsync`, `RestoreAsync`, `CanBuy`, `Owns`, `HasEntitlement`, `StoreProducts` (giá địa phương), sự kiện `Granted`.
+- `purchasing-simulation` chỉ chạy trong Editor/development build, ném lỗi ở release. `purchasing-unity-iap` tự thêm
+  `com.unity.purchasing@5.4.4`; biên dịch đã kiểm tra, mua thật cần store sandbox và máy chủ xác minh.
+
+### Popups và badges
+
+- **PopupModule** đăng ký `PopupQueue` và `BadgeBoard`. `await queue.Enqueue(id, content, priority, scope)` trả
+  Accepted/Dismissed/Cancelled/Unavailable. Popup đang hiện không bị chen ngang; ID trùng dùng chung kết quả;
+  `Suspend()` giữ popup trong lúc loading/tutorial; `CancelScope("ingame")` khi rời màn.
+- Không có presenter thì trả Unavailable ngay, tránh treo chức năng chờ UI. **popups-ui** có `PopupView`
+  (panel, title, message, nút accept/cancel) và `BadgeView` (chấm đỏ theo ID).
+
+### Remote Config và Analytics
+
+- Tạo **Create > BaseUnity > Remote Config Defaults** liệt kê mọi key và giá trị mặc định, gắn **RemoteConfigModule**.
+  `GetLong/GetBool/GetDouble/GetString/GetJson<T>`; key không có trong defaults bị từ chối (tránh lỗi gõ).
+  Mặc định **NextLaunch**: giá trị tải về được lưu, áp dụng ở lần mở sau để không đổi số giữa phiên. `SetOverride` cho debug.
+- **AnalyticsModule** đăng ký `AnalyticsService`: tên event/tham số theo luật Firebase, tối đa 25 tham số, giá trị cắt 100 ký tự,
+  buffer 100 event trước khi có sink, `SetCollectionEnabled(false)` khi người chơi từ chối. Có sẵn LevelStart/End, Earn/SpendCurrency, Purchase, AdImpression.
+- **AnalyticsGameFlowModule** tự gửi level_start/level_end. **FirebaseBridgesModule** nối Analytics vào Firebase
+  và đặt Firebase Remote Config làm nguồn cho RemoteConfigService.
+
+### IAP UI, quảng cáo và đánh giá app
+
+- **purchasing-ui**: gắn `StoreProductView` (productId, title/price/owned label, buyButton, busyIndicator, gọi `Buy()` từ nút)
+  và `RestorePurchasesView` (nút Restore, bắt buộc trên iOS khi có non-consumable).
+- **ad-placements**: gắn **AdPlacementModule** sau AdsModule, chỉnh `rules`. Ở màn kết quả gọi
+  `Services.Get<AdPlacementService>().OnLevelCompletedAsync()`; quảng cáo thưởng dùng `ShowRewardedAsync(placement)`
+  để bắt đầu khoảng nghỉ sau rewarded. Có `remove_ads` (qua `IEntitlements` của purchasing) hoặc `AdsService.SetNoAds(true)` thì không hiện interstitial.
+  Ghi đè luật từ remote config: `policy.SetRules(rules.Apply(key => remote.GetString(key)))` với các key `InterstitialRules.RemoteKeys`
+  (cần khai báo các key này trong RemoteConfigDefaults).
+- **rate-prompt**: gắn **RatePromptModule** (cần PopupModule nếu bật pre-prompt). Gọi `RecordPositive()` khi thắng/lên cấp
+  và `TryPromptAsync()` ở Home. Người chơi chọn "Not now" thì chờ `daysAfterDecline` ngày, tối đa `maxDeclines` lần;
+  đồng ý thì mở review native trên iOS hoặc trang store, rồi không hỏi lại.
+- Validator trước build kiểm tra cấu hình các module mới; Firebase bridges không còn bị báo thiếu settings.
+
+### Phạm vi xác minh v0.28
+
+Unity 6000.3.26f1 batchmode, Windows. Project modular sạch cài mọi module không cần SDK vendor cùng adapter Unity IAP:
+**105/105 EditMode** (47 test mới trong `Tests/Modules`) và **4/4 PlayMode**. Bundle legacy biên dịch; các test EditMode đạt trừ
+12 test công cụ package cần project root trùng repository (đều đạt ở project modular).
+Sau khi format lại code Editor: package sinh ra giống từng byte với code cũ; ba bộ mẫu (GameFlow, Economy, Complete Playable Demo)
+sinh ra cùng cây object, component, giá trị serialized và tham chiếu như trước.
+Chưa thử mua thật, server time thật hoặc Firebase tài khoản; chưa build APK/iOS.
+

@@ -1,0 +1,27 @@
+{
+  "name": "BaseUnity.Modules.Purchasing.Tests",
+  "references": [
+    "BaseUnity.Core",
+    "BaseUnity.Save",
+    "BaseUnity.Wallet",
+    "BaseUnity.Purchasing"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "BASEUNITY_PURCHASING_TESTS"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.baseunity.purchasing",
+      "expression": "0.0.0",
+      "define": "BASEUNITY_PURCHASING_TESTS"
+    }
+  ],
+  "autoReferenced": false
+}

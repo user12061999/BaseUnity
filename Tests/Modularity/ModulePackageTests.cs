@@ -32,7 +32,7 @@ namespace BaseUnity.Modularity.Tests
         {
             string output=Path.Combine(temp,"Export"); ModulePackageStore.Export(source,output,new[]{"core"});
             Assert.AreEqual(1,Directory.GetDirectories(output).Length);
-            var scripts=Directory.GetFiles(output,"*.cs",SearchOption.AllDirectories); Assert.AreEqual(6,scripts.Length);
+            var scripts=Directory.GetFiles(output,"*.cs",SearchOption.AllDirectories); Assert.AreEqual(8,scripts.Length);
             Assert.IsFalse(scripts.Any(x=>Path.GetFileName(x)=="GameBootstrap.cs"));
             Assert.IsFalse(scripts.Select(File.ReadAllText).Any(x=>x.Contains("BaseUnity.Features")||x.Contains("AudioService")||x.Contains("ISaveStore")));
             Assert.Throws<IOException>(()=>ModulePackageStore.Export(source,output,new[]{"core"}));
@@ -42,7 +42,7 @@ namespace BaseUnity.Modularity.Tests
             string output=Path.Combine(temp,"FlowUI"); ModulePackageStore.Export(source,output,new[]{"gameflow-ui"});
             Assert.AreEqual(4,Directory.GetDirectories(output).Length);
             var scripts=Directory.GetFiles(output,"*.cs",SearchOption.AllDirectories);
-            Assert.AreEqual(17,scripts.Length);
+            Assert.AreEqual(19,scripts.Length);
             Assert.IsFalse(scripts.Select(File.ReadAllText).Any(x=>x.Contains("BaseUnity.Features")||x.Contains("ISaveStore")||x.Contains("Firebase")));
             Assert.AreEqual(0,Directory.GetFiles(output,"*.prefab",SearchOption.AllDirectories).Length);
             Assert.IsFalse(Directory.Exists(Path.Combine(output,"com.baseunity.audio")));

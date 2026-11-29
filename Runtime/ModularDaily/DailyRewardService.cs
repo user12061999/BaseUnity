@@ -33,7 +33,7 @@ namespace BaseUnity.EconomyModules
                 if(tx.Read(prefix+"count")!=count)return false;
                 long last=tx.Read(prefix+"last");if(count>0&&(now<last||now-last<cooldown))return false;
                 tx.Grant(rewards[(int)(count%rewards.Length)]);tx.Write(prefix+"count",checked(count+1));tx.Write(prefix+"last",now);return true;
-            });
+            },ReceiptRetention.Recent);
         }
     }
 }

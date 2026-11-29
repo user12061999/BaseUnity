@@ -9,7 +9,7 @@ namespace BaseUnity.EconomyModules
         public override void Install(ModuleBootstrap bootstrap)
         {
             if(!schedule)throw new System.InvalidOperationException("Assign a DailyRewardSchedule to DailyRewardModule");
-            bootstrap.Services.Register(new DailyRewardService(bootstrap.Services.Get<EconomyStore>(),schedule));
+            bootstrap.Services.Register(new DailyRewardService(bootstrap.Services.Get<EconomyStore>(),schedule,UtcClock.Resolve(bootstrap.Services)));
         }
     }
 }

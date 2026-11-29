@@ -1,0 +1,31 @@
+{
+  "name": "BaseUnity.Modules.Services.Tests",
+  "references": [
+    "BaseUnity.Core",
+    "BaseUnity.Save",
+    "BaseUnity.TimeGuard",
+    "BaseUnity.ServerTime",
+    "BaseUnity.RemoteConfig",
+    "BaseUnity.Analytics",
+    "BaseUnity.AnalyticsGameFlow",
+    "BaseUnity.Flow"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "BASEUNITY_SERVERTIME_TESTS",
+    "BASEUNITY_REMOTECONFIG_TESTS",
+    "BASEUNITY_ANALYTICS_FLOW_TESTS"
+  ],
+  "versionDefines": [
+    { "name": "com.baseunity.server-time", "expression": "0.0.0", "define": "BASEUNITY_SERVERTIME_TESTS" },
+    { "name": "com.baseunity.remote-config", "expression": "0.0.0", "define": "BASEUNITY_REMOTECONFIG_TESTS" },
+    { "name": "com.baseunity.analytics-gameflow", "expression": "0.0.0", "define": "BASEUNITY_ANALYTICS_FLOW_TESTS" }
+  ],
+  "autoReferenced": false
+}

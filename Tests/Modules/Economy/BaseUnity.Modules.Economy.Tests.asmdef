@@ -1,0 +1,31 @@
+{
+  "name": "BaseUnity.Modules.Economy.Tests",
+  "references": [
+    "BaseUnity.Core",
+    "BaseUnity.Save",
+    "BaseUnity.Wallet",
+    "BaseUnity.Objectives",
+    "BaseUnity.Quests",
+    "BaseUnity.Flow",
+    "BaseUnity.FlowEconomy",
+    "BaseUnity.Energy"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "BASEUNITY_MODULAR_TESTS"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.baseunity.gameflow-economy",
+      "expression": "0.0.0",
+      "define": "BASEUNITY_MODULAR_TESTS"
+    }
+  ],
+  "autoReferenced": false
+}

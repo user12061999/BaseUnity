@@ -1,0 +1,26 @@
+{
+  "name": "BaseUnity.Modules.TimeGuard.Tests",
+  "references": [
+    "BaseUnity.Core",
+    "BaseUnity.Save",
+    "BaseUnity.TimeGuard"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "BASEUNITY_TIMEGUARD_TESTS"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.baseunity.time-guard",
+      "expression": "0.0.0",
+      "define": "BASEUNITY_TIMEGUARD_TESTS"
+    }
+  ],
+  "autoReferenced": false
+}

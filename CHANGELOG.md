@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.28.0
+
+- Bound EconomyStore save growth: receipts are now Permanent (one-time grants, store purchases) or Recent (high-volume events, last 512 kept). Objectives, Energy, XP, Daily, Flow rewards and the demo use Recent receipts. Reads and transactions use dictionaries/hash sets instead of list scans. Old saves load unchanged.
+- Add `EconomyTransaction.Delete/Keys`. Daily objectives drop previous days' keys; delivered GameFlow runs are folded into `flow.stats:*` (runs, wins, best won level) and existing v0.27 run keys are compacted once on startup.
+- Add `IUtcClock` to Core and the **time-guard** module: a clock that ignores device rollbacks, advances on a monotonic timer inside a session and persists its high-water mark. Daily, Energy, Quests and Achievements use it automatically when installed.
+- Add **server-time**: syncs Time Guard from the Date header of your HTTPS endpoint (with half round-trip correction) at start and on resume, stopping forward clock cheats.
+- Add **purchasing** (+ **purchasing-simulation**, **purchasing-unity-iap**): store order -> server receipt verification -> atomic Wallet grant with permanent `iap:<transaction>` receipt -> confirm. Consumables, non-consumables, entitlements (`remove_ads`), restore, retry on resume; redelivered orders are confirmed without a second grant.
+- Add **popups** and **popups-ui**: priority popup queue with scopes, suspension and dedupe, red-dot `BadgeBoard`, and a Unity UI presenter.
+- Add **remote-config** (typed values over a defaults asset, cached for offline launches, Immediate or NextLaunch activation, debug overrides), **analytics** (Firebase-safe validation, consent switch, buffering, standard events), **analytics-gameflow** (automatic level_start/level_end) and **firebase-bridges** (Analytics sink and Remote Config source on top of the Firebase module).
+- Mobile Offline preset and Complete Playable Demo include Time Guard; Module Manager bootstraps add the new installers when present.
+- Add **purchasing-ui**: IAP product card (store title, localized price, owned state, busy indicator) and Restore Purchases button.
+- Add `IEntitlements` to Core; PurchaseService registers it so other modules can react to `remove_ads` without depending on the store.
+- Add **ad-placements**: interstitial policy (free first levels, every Nth completion, spacing, session grace, quiet time after rewarded, per-session/per-day caps, suppression by `remove_ads`), remote-overridable `ads_*` keys, and AdPlacementService on top of AdsService.
+- Add **rate-prompt**: asks for a store rating after enough positive moments, sessions and days since install, with a pre-prompt popup, decline cooldown, decline limit, native iOS review and store URL fallback.
+- Reformat ModulePackageStore, ModularBuildValidator and the three sample builders (GameFlow, Economy, Complete Playable Demo) for readability, splitting long methods into named steps. Generated packages are byte-identical to the previous code; the samples produce identical hierarchies, components, serialized values and references (77,595-line structural signature). The validator checks the new modules (IAP catalog/provider/verifier, server time HTTPS, Time Guard/Save, Remote Config keys, ad rules, rate prompt popups, bridges) and no longer reports Firebase bridges as an SDK integration with missing settings.
+- Split ScriptableObject/MonoBehaviour classes into files named after them (PurchaseCatalog, RemoteConfigDefaults, SimulatedPurchaseVerifier, RestorePurchasesView, FirebaseBridgesModule) so Unity can serialize them.
+- Verified with Unity 6000.3.26f1 batchmode: modular project with every non-vendor module plus the Unity IAP adapter, **105/105 EditMode** (47 new) and **4/4 PlayMode**; legacy bundle compiles and its EditMode suite passes except 12 package-tool tests that need the repository as project root (they pass in the modular project).
+
 ## 0.27.0
 
 - Add independent Energy and Player Progression modules with optional UI, UTC regeneration, capped XP and atomic level-up rewards; add an optional win/lose XP event bridge.

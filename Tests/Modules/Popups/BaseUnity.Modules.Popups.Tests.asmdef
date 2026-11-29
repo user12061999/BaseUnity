@@ -1,0 +1,25 @@
+{
+  "name": "BaseUnity.Modules.Popups.Tests",
+  "references": [
+    "BaseUnity.Core",
+    "BaseUnity.Popups"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "defineConstraints": [
+    "UNITY_INCLUDE_TESTS",
+    "BASEUNITY_POPUPS_TESTS"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.baseunity.popups",
+      "expression": "0.0.0",
+      "define": "BASEUNITY_POPUPS_TESTS"
+    }
+  ],
+  "autoReferenced": false
+}

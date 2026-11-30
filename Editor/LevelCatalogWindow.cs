@@ -26,8 +26,8 @@ namespace BaseUnity.Levels.EditorTools
         private ReorderableList list;
         private Vector2 scroll;
         private readonly HashSet<string> duplicates = new HashSet<string>(StringComparer.Ordinal);
-        private static readonly string[] Headers = { "ID", "Targets", "Seconds", "Energy", "Win rewards", "Loss rewards" };
-        private static readonly float[] Widths = { .22f, .085f, .085f, .08f, .265f, .265f };
+        private static readonly string[] Headers = { "ID", "Targets", "Seconds", "Energy", "Every win", "First win bonus", "Loss" };
+        private static readonly float[] Widths = { .19f, .08f, .08f, .07f, .19f, .20f, .19f };
 
         [MenuItem("Tools/BaseUnity/Edit Level Catalog")]
         private static void ShowWindow() => Open(Selection.activeObject as LevelCatalog);
@@ -93,7 +93,8 @@ namespace BaseUnity.Levels.EditorTools
             var energy = row.FindPropertyRelative("energyCost");
             energy.intValue = EditorGUI.IntField(Cell(rect, 3), energy.intValue);
             DrawRewards(Cell(rect, 4), row.FindPropertyRelative("winRewards"));
-            DrawRewards(Cell(rect, 5), row.FindPropertyRelative("loseRewards"));
+            DrawRewards(Cell(rect, 5), row.FindPropertyRelative("firstWinBonus"));
+            DrawRewards(Cell(rect, 6), row.FindPropertyRelative("loseRewards"));
         }
 
         private static void DrawRewards(Rect rect, SerializedProperty rewards)
@@ -154,7 +155,8 @@ namespace BaseUnity.Levels.EditorTools
                     else
                     {
                         EditorGUILayout.PropertyField(row.FindPropertyRelative("legacyLevel"));
-                        EditorGUILayout.PropertyField(row.FindPropertyRelative("winRewards"), true);
+                        EditorGUILayout.PropertyField(row.FindPropertyRelative("winRewards"), new GUIContent("Every win"), true);
+                        EditorGUILayout.PropertyField(row.FindPropertyRelative("firstWinBonus"), true);
                         EditorGUILayout.PropertyField(row.FindPropertyRelative("loseRewards"), true);
                     }
                 }

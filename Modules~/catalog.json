@@ -1132,6 +1132,7 @@
         "BaseUnity.Energy",
         "BaseUnity.Progression",
         "BaseUnity.Levels",
+        "BaseUnity.UI",
         "Unity.ugui"
       ],
       "engineDependencies": [],
@@ -1139,6 +1140,8 @@
         "Runtime/ModularPlayableDemo/PlayableDemoConfig.cs",
         "Runtime/ModularPlayableDemo/PlayableDemoController.cs",
         "Runtime/ModularPlayableDemo/LevelPreviewCard.cs",
+        "Runtime/ModularPlayableDemo/LevelSelectPopup.cs",
+        "Runtime/ModularPlayableDemo/LevelTile.cs",
         "Runtime/ModularPlayableDemo/DemoPanelActions.cs",
         "Runtime/ModularPlayableDemo/TapTargetView.cs"
       ]

@@ -510,6 +510,14 @@ Theo yêu cầu mới, đợt này **chỉ cập nhật code**: không chạy Un
 Các số kiểm chứng v0.23–v0.26 ở trên là lịch sử, không phải kết quả của v0.27.
 Bộ demo/generator và luồng update cần được compile/chạy thử khi bạn chủ động quay lại bước kiểm thử.
 
+## Chọn màn và tiến độ theo ID (v0.31)
+
+Trong demo mới, **Chọn màn** mở `LevelSelectPopup.prefab` và dùng sáu ô `LevelTile.prefab` mỗi trang. Chọn một màn đã mở để xem chi phí và thưởng, bấm **Chơi** để vào màn đó hoặc **Tiếp tục** để vào màn chiến dịch đang lưu. Năng lượng được trừ sau khi vào scene. Kỷ lục tính theo thời gian gameplay của lượt thắng và bỏ qua thời gian tạm dừng.
+
+Trong Level Catalog Editor, **Every win** áp dụng cho mọi lần thắng. **First win bonus** cộng thêm đúng một lần cho mỗi ID. Để thưởng lần đầu 100 xu và chơi lại 20 xu, đặt Every win = 20 và First win bonus = 80. Mặc định bonus rỗng. Phần xem trước hiển thị tổng hai khoản khi chưa thắng.
+
+Save v0.29–0.30 lưu ID màn tiếp tục và số thứ tự màn thắng cao nhất, chưa lưu toàn bộ lịch sử theo ID. Khi nâng cấp lần đầu, giữ thứ tự catalog của phiên bản trước để các màn cũ được đánh dấu đúng; với save thuần số trước v0.29, dùng `legacyLevel`. Không có kỷ lục thời gian cho tới lần thắng có đo thời gian. Sau khi chuyển đổi, các dấu mở khóa, chiến thắng và kỷ lục đi theo ID. Cập nhật Module Manager và tạo demo trong thư mục mới để nhận các prefab mới.
+
 ## Home, kết quả và công cụ sửa màn (v0.30)
 
 Trong **Tools > BaseUnity > Edit Level Catalog**, chọn asset để chỉnh các màn theo bảng. Kéo tay nắm bên trái để sắp xếp, chọn một dòng để sửa hai danh sách thưởng hoặc nhân bản. Bản sao có ID mới và `legacyLevel = 0`. Công cụ hỏi lại trước khi đổi bất kỳ ID cũ nào vì asset không lưu thông tin phiên bản nào đã phát hành.

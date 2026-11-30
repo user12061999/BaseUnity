@@ -129,6 +129,7 @@ namespace BaseUnity.Modularity
             // 5. Home and Ingame layout.
             var (wallet, energyBar, progressBar) = LayoutHome(home, theme);
             var preview = CreateLevelPreview(home.transform, controller, theme);
+            CreateLevelSelect(economyCanvas.transform, controller, theme, output);
             var target = LayoutIngame(flowView, gameCanvas, controller, theme);
 
             // 6. Save prefabs, scenes and build settings.
@@ -237,22 +238,86 @@ namespace BaseUnity.Modularity
             var view = Add(card, "BaseUnity.Demo.LevelPreviewCard");
             Set(controller, "preview", view);
             var title = Label("Level", card.transform, 0, theme);
-            Position(title, .76f, .22f);
+            Position(title, .84f, .15f);
             Set(view, "title", title);
             var details = Label("Targets", card.transform, 0, theme);
-            Position(details, .53f, .22f);
+            Position(details, .68f, .15f);
             Set(view, "details", details);
+            var reward = Label("Rewards", card.transform, 0, theme);
+            Position(reward, .52f, .16f);
+            Set(reward, "resizeTextForBestFit", true);
+            Set(view, "rewardLabel", reward);
             var wait = Label("Ready", card.transform, 0, theme);
-            Position(wait, .33f, .2f);
+            Position(wait, .40f, .12f);
             Set(view, "waitLabel", wait);
             var play = Button("Play", card.transform, 0, theme, view, "Play");
             var refill = Button("Refill", card.transform, 0, theme, view, "Refill");
-            Rect(play.gameObject, new Vector2(.05f,.03f), new Vector2(.47f,.31f), Vector2.zero, Vector2.zero);
-            Rect(refill.gameObject, new Vector2(.53f,.03f), new Vector2(.95f,.31f), Vector2.zero, Vector2.zero);
+            Rect(play.gameObject, new Vector2(.05f,.21f), new Vector2(.48f,.39f), Vector2.zero, Vector2.zero);
+            Rect(refill.gameObject, new Vector2(.52f,.21f), new Vector2(.95f,.39f), Vector2.zero, Vector2.zero);
+            var choose = Button("Choose level", card.transform, 0, theme, view, "ChooseLevel");
+            var resume = Button("Continue", card.transform, 0, theme, view, "Continue");
+            Rect(choose.gameObject, new Vector2(.05f,.01f), new Vector2(.48f,.19f), Vector2.zero, Vector2.zero);
+            Rect(resume.gameObject, new Vector2(.52f,.01f), new Vector2(.95f,.19f), Vector2.zero, Vector2.zero);
+            var continueLabel = Components(resume, "UnityEngine.UI.Text").Single();
+            Set(continueLabel, "resizeTextForBestFit", true);
+            Set(view, "continueLabel", continueLabel);
+            Set(view, "continueButton", resume);
             Set(view, "playButton", play);
             Set(view, "refillButton", refill);
             Set(view, "refillLabel", Components(refill, "UnityEngine.UI.Text").Single());
             return card;
+        }
+
+        private static void CreateLevelSelect(Transform canvas, Component controller, ScriptableObject theme, string output)
+        {
+            var popup = Node("LevelSelectPopup", canvas);
+            Full(popup);
+            Add(popup, "UnityEngine.UI.Image");
+            BindTheme(popup, theme, true);
+            Add(popup, "BaseUnity.UI.UIPanel");
+            var view = Add(popup, "BaseUnity.Demo.LevelSelectPopup");
+            Set(controller, "levelSelect", view);
+            Label("Choose level", popup.transform, .87f, theme);
+
+            var tile = Node("LevelTile", popup.transform);
+            var tileView = Add(tile, "BaseUnity.Demo.LevelTile");
+            var pick = Button("Level", tile.transform, 0, theme, tileView, "Select");
+            Full(pick.gameObject);
+            var title = Components(pick, "UnityEngine.UI.Text").Single();
+            Set(tileView, "button", pick);
+            Set(tileView, "title", title);
+            Position(title, .62f, .34f);
+            var state = Label("Locked", pick.transform, 0, theme);
+            Position(state, .32f, .3f);
+            Set(tileView, "status", state);
+            var best = Label("Best", pick.transform, 0, theme);
+            Position(best, .02f, .29f);
+            Set(best, "resizeTextForBestFit", true);
+            Set(tileView, "best", best);
+
+            var prefab = PrefabUtility.SaveAsPrefabAssetAndConnect(tile, output + "/LevelTile.prefab", InteractionMode.AutomatedAction);
+            var tiles = Array.CreateInstance(tileView.GetType(), 6);
+            for (int i = 0; i < tiles.Length; i++)
+            {
+                var instance = i == 0 ? tile : (GameObject)PrefabUtility.InstantiatePrefab(prefab, popup.transform);
+                instance.name = "Slot " + (i + 1);
+                float x = .06f + .46f * (i % 2), y = .66f - .19f * (i / 2);
+                Rect(instance, new Vector2(x, y), new Vector2(x + .42f, y + .16f), Vector2.zero, Vector2.zero);
+                PrefabUtility.RecordPrefabInstancePropertyModifications(instance.transform);
+                tiles.SetValue(instance.GetComponent(tileView.GetType()), i);
+            }
+            Set(view, "tiles", tiles);
+            var prev = Button("Previous", popup.transform, 0, theme, view, "Previous");
+            var next = Button("Next", popup.transform, 0, theme, view, "Next");
+            Rect(prev.gameObject, new Vector2(.06f,.16f), new Vector2(.37f,.24f), Vector2.zero, Vector2.zero);
+            Rect(next.gameObject, new Vector2(.63f,.16f), new Vector2(.94f,.24f), Vector2.zero, Vector2.zero);
+            var page = Label("1 / 1", popup.transform, .16f, theme);
+            Rect(page.gameObject, new Vector2(.38f,.16f), new Vector2(.62f,.24f), Vector2.zero, Vector2.zero);
+            Set(view, "previous", prev);
+            Set(view, "next", next);
+            Set(view, "pageLabel", page);
+            Button("Close", popup.transform, .04f, theme, view, "Close");
+            popup.SetActive(false);
         }
 
         /// <summary>Score/time labels, target board and tap target, controller-driven result buttons. Returns the tap target.</summary>

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.31.0
+
+- Persist unlocked levels, wins and fastest timed wins by catalog ID. Commit first-win bonuses, records and unlocks with the outcome reward.
+- Generate editable six-tile paged level selection and preview the selected level without spending energy. Continue uses the saved campaign level even after a replay.
+- Preview the applicable win rewards and edit the optional first-win bonus in the catalog window. Existing win rewards still apply to every victory.
+- Source review only.
+
 ## 0.30.0
 
 - Generate a nested LevelPreviewCard prefab with level requirements, time until entry, Play and paid energy refill.

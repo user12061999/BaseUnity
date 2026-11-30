@@ -8,7 +8,10 @@ namespace BaseUnity.Flow
         public readonly string runId;
         public readonly int level;
         public readonly bool won;
-        public GameOutcome(string runId,int level,bool won) { this.runId=runId;this.level=level;this.won=won; }
+        public readonly long elapsedMilliseconds;
+        public GameOutcome(string runId,int level,bool won) : this(runId,level,won,0) { }
+        public GameOutcome(string runId,int level,bool won,long elapsedMilliseconds)
+        { this.runId=runId;this.level=level;this.won=won;this.elapsedMilliseconds=elapsedMilliseconds; }
     }
     /// <summary>Main-thread flow. Scene loading is injected; no UI, save, economy or SDK dependency.</summary>
     public sealed class GameFlowService : IDisposable
@@ -63,17 +66,20 @@ namespace BaseUnity.Flow
             return true;
         }
         public Task<bool> HomeAsync() => Move(true,Level);
-        public Task<bool> PlayAsync() => Phase==GamePhase.Home?Move(false,Level):Task.FromResult(false);
+        public Task<bool> PlayAsync() => PlayAsync(Level);
+        public Task<bool> PlayAsync(int level) => Phase == GamePhase.Home && level >= 1 && level <= LevelCount
+            ? Move(false, level) : Task.FromResult(false);
         public Task<bool> RetryAsync() => Phase==GamePhase.Won||Phase==GamePhase.Lost||Phase==GamePhase.Paused?Move(false,Level):Task.FromResult(false);
         public Task<bool> NextAsync() => CanNext?Move(false,Level+1):Task.FromResult(false);
         public bool Pause() => Set(GamePhase.Playing,GamePhase.Paused);
         public bool Resume() => Set(GamePhase.Paused,GamePhase.Playing);
         public bool Win() => Set(GamePhase.Playing,GamePhase.Won);
+        public bool Win(long elapsedMilliseconds) => Set(GamePhase.Playing, GamePhase.Won, Math.Max(0, elapsedMilliseconds));
         public bool Lose() => Set(GamePhase.Playing,GamePhase.Lost);
-        private bool Set(GamePhase from,GamePhase to)
+        private bool Set(GamePhase from,GamePhase to,long elapsedMilliseconds=0)
         { if(disposed||Phase!=from)return false; Phase=to;
             if(to==GamePhase.Won||to==GamePhase.Lost) {
-                var outcome=new GameOutcome(RunId,Level,to==GamePhase.Won);
+                var outcome=new GameOutcome(RunId,Level,to==GamePhase.Won,elapsedMilliseconds);
                 notifyingOutcome=true;try { if(Completed!=null)foreach(Action<GameOutcome> listener in Completed.GetInvocationList())try { listener(outcome); }catch(Exception error) { try { ObserverError?.Invoke(error); }catch { } } }finally { notifyingOutcome=false; }
             }
             Notify();return true; }

@@ -6,8 +6,10 @@ namespace BaseUnity.Demo
     public sealed class LevelPreviewCard : MonoBehaviour
     {
         public Text title, details, waitLabel;
-        public Button playButton, refillButton;
-        public Text refillLabel;
+        public Button playButton, refillButton, continueButton;
+        public Text refillLabel, rewardLabel, continueLabel;
+        public void ChooseLevel() => GetComponentInParent<PlayableDemoController>()?.OpenLevels();
+        public void Continue() => GetComponentInParent<PlayableDemoController>()?.Continue();
 
         public void Show(int level, int count, int targets, float seconds, int energy, long wait, long price, bool canRefill)
         {

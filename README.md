@@ -3,7 +3,7 @@
 Base game Unity tái sử dụng qua Git submodule. **Dự án mới dùng `Tools/BaseUnity` và cài theo module**;
 `Assets/BaseUnity` là cách dùng bundle legacy.
 Repository chứa thư viện, không chứa nguyên dự án Unity. Namespace: `BaseUnity`.
-Phiên bản hiện tại **0.30.0** dành cho Unity **6.0 trở lên**. Bản 0.28.0 đã được kiểm thử trên Unity **6000.3.26f1**, Windows.
+Phiên bản hiện tại **0.31.0** dành cho Unity **6.0 trở lên**. Bản 0.28.0 đã được kiểm thử trên Unity **6000.3.26f1**, Windows.
 
 ## Cài theo module (v0.28)
 

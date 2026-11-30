@@ -19,6 +19,7 @@ namespace BaseUnity.Demo
         public Text scoreLabel,timeLabel,statusLabel,winSummary,loseSummary;
         public Button refillButton;
         public LevelPreviewCard preview;
+        public LevelSelectPopup levelSelect;
         public Text winTitle, nextCostLabel, loseProgressLabel;
         public Button nextLevelButton;
         private readonly SortedDictionary<string,long> rewardTotals = new SortedDictionary<string,long>(StringComparer.Ordinal);
@@ -27,6 +28,9 @@ namespace BaseUnity.Demo
         private EconomyStore store;
         private EnergyService energy;
         private LevelCatalog catalog;
+        private LevelCatalogModule levels;
+        private int previewLevel;
+        private double elapsedSeconds;
 
         private bool ready,busy,paid;
         private string activeRun;
@@ -42,6 +46,7 @@ namespace BaseUnity.Demo
                 flow=root.Services.Get<GameFlowService>();store=root.Services.Get<EconomyStore>();energy=root.Services.Get<EnergyService>();
                 cost=config.energyPerRun;firstTarget=config.firstTargetCount;step=config.additionalTargetsPerLevel;seconds=config.roundSeconds;refillAmount=config.refillAmount;refillPrice=config.refillCoinPrice;
                 root.Services.TryGet(out catalog);
+                root.Services.TryGet(out levels);
                 if (catalog ? catalog.levels.Any(level => level.energyCost > energy.Capacity) : cost > energy.Capacity)
                     throw new InvalidOperationException("Run energy cost exceeds capacity");
                 if (!catalog && (flow.Phase==GamePhase.Bootstrap||flow.Phase==GamePhase.Home)) {
@@ -57,6 +62,7 @@ namespace BaseUnity.Demo
         {
             if(!ready) { Bind();return; }
             if(flow.CanPlay&&paid) {
+                elapsedSeconds += UnityEngine.Time.deltaTime;
                 remaining=Math.Max(0,remaining-UnityEngine.Time.deltaTime);
                 if(timeLabel)timeLabel.text="Time: "+Math.Ceiling(remaining)+"s";
                 if(remaining<=0)flow.Lose();
@@ -65,9 +71,11 @@ namespace BaseUnity.Demo
         }
         private void FlowChanged()
         {
+            if (flow.Phase == GamePhase.Playing) previewLevel = 0;
             if(flow.Phase==GamePhase.Playing||flow.Phase==GamePhase.Paused) {
                 if(activeRun!=flow.RunId) {
                     activeRun=flow.RunId;score=0;paid=false;
+                    elapsedSeconds = 0;
                     resultReward = null;
                     rewardTotals.Clear();
                     var level = catalog ? catalog.levels[flow.Level - 1] : null;
@@ -98,10 +106,25 @@ namespace BaseUnity.Demo
             }
             if (preview && flow.Phase == GamePhase.Home)
             {
-                var level = catalog ? catalog.levels[flow.Level - 1] : null;
+                int number = previewLevel == 0 ? flow.Level : previewLevel;
+                var level = catalog ? catalog.levels[number - 1] : null;
                 int required = level?.energyCost ?? config.energyPerRun;
                 int targets = level?.targets ?? (int)Math.Min(10000, (long)firstTarget + (long)(flow.Level - 1) * step);
-                preview.Show(flow.Level, flow.LevelCount, targets, level?.seconds ?? seconds, required,
+                if (levels && preview.rewardLabel)
+                {
+                    bool first = !levels.IsWon(level.id);
+                    var rewards = first ? level.winRewards.Concat(level.firstWinBonus ?? Array.Empty<EconomyReward>()) : level.winRewards;
+                    string amounts = string.Join(", ", rewards.GroupBy(x => (x.kind, x.id))
+                        .Select(group => $"+{group.Sum(x => (decimal)x.amount)} {group.Key.id}"));
+                    preview.rewardLabel.text = amounts.Length == 0 ? "No rewards" : (first ? "First win: " : "Replay: ") + amounts;
+                }
+                if (preview.continueLabel) preview.continueLabel.text = $"Continue · Level {flow.Level}";
+                if (preview.continueButton)
+                {
+                    int continueCost = catalog ? catalog.levels[flow.Level - 1].energyCost : config.energyPerRun;
+                    preview.continueButton.interactable = energy.Current >= continueCost;
+                }
+                preview.Show(number, flow.LevelCount, targets, level?.seconds ?? seconds, required,
                     energy.SecondsUntil(required), refillPrice, energy.Current < energy.Capacity && store.Balance("coin") >= refillPrice);
             }
             if (flow.Phase == GamePhase.Won || flow.Phase == GamePhase.Lost) RefreshResult();
@@ -155,7 +178,11 @@ namespace BaseUnity.Demo
         }
         public void HitTarget()
         {
-            if(!ready||!paid||!flow.CanPlay)return;score++;Refresh();if(score>=goal)flow.Win();else MoveTarget();
+            if (!ready || !paid || !flow.CanPlay) return;
+            score++;
+            Refresh();
+            if (score >= goal) flow.Win(Math.Max(1L, (long)Math.Round(elapsedSeconds * 1000)));
+            else MoveTarget();
         }
         private async void StartRun(Func<Task<bool>> command, int level)
         {
@@ -165,7 +192,32 @@ namespace BaseUnity.Demo
             if(energy.Current<required) { if(statusLabel)statusLabel.text="Not enough energy";return; }
             busy=true;try { await command(); }catch(Exception error) { if(statusLabel)statusLabel.text=error.Message;Debug.LogException(error); }finally { busy=false; }
         }
-        public void Play() { if(ready)StartRun(flow.PlayAsync,flow.Level); }
+        public void OpenLevels()
+        {
+            if (ready && levels && levelSelect && flow.Phase == GamePhase.Home)
+                levelSelect.Open(levels, previewLevel == 0 ? flow.Level : previewLevel);
+        }
+        public bool PreviewLevel(int number)
+        {
+            if (!ready || busy || flow.Phase != GamePhase.Home || !levels || number < 1 || number > flow.LevelCount ||
+                !levels.IsUnlocked(catalog.levels[number - 1].id)) return false;
+            previewLevel = number;
+            Refresh();
+            return true;
+        }
+        public void Play()
+        {
+            if (!ready || flow.Phase != GamePhase.Home) return;
+            int number = previewLevel == 0 ? flow.Level : previewLevel;
+            StartRun(() => levels ? levels.PlayUnlockedAsync(number) : flow.PlayAsync(number), number);
+        }
+        public void Continue()
+        {
+            if (!ready || flow.Phase != GamePhase.Home) return;
+            previewLevel = 0;
+            Refresh();
+            Play();
+        }
         public void Retry() { if(ready)StartRun(flow.RetryAsync,flow.Level); }
         public void Next() { if(ready && flow.CanNext)StartRun(flow.NextAsync,flow.Level+1); }
         public void Resume() { if(ready&&flow.Phase==GamePhase.Paused&&(paid||PayEntry()))flow.Resume(); }

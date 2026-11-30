@@ -15,7 +15,8 @@ namespace BaseUnity.Levels
         [Min(1)] public int targets = 5;
         [Range(1, 3600)] public float seconds = 30;
         [Min(0)] public int energyCost = 1;
-        public EconomyReward[] winRewards = { new EconomyReward { amount = 100 } };
+        [Tooltip("Granted on every win, including replays.")] public EconomyReward[] winRewards = { new EconomyReward { amount = 100 } };
+        [Tooltip("Additional rewards granted only on the first win.")] public EconomyReward[] firstWinBonus = Array.Empty<EconomyReward>();
         public EconomyReward[] loseRewards = Array.Empty<EconomyReward>();
     }
 
@@ -47,6 +48,7 @@ namespace BaseUnity.Levels
                 if (level.targets < 1 || level.targets > 10000 || !(level.seconds >= 1 && level.seconds <= 3600) || level.energyCost < 0)
                     throw new ArgumentException("Invalid gameplay settings for " + level.id);
                 ValidateRewards(level.winRewards);
+                if (level.firstWinBonus != null) ValidateRewards(level.firstWinBonus);
                 ValidateRewards(level.loseRewards);
             }
         }

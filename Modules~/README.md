@@ -517,7 +517,7 @@ Bộ demo/generator và luồng update cần được compile/chạy thử khi b
 - `Transact(receipt, change, ReceiptRetention.Recent)` chỉ giữ 512 receipt gần nhất (đổi bằng tham số
   `recentReceiptCapacity` của EconomyStore). Dùng cho sự kiện nhiều và giao dịch đã tự kiểm tra trạng thái (cooldown, cờ claimed, RunId).
   `Permanent` (mặc định, giữ API cũ) dành cho quà một lần, mua IAP, mua Shop.
-- Objectives, Energy, XP, Daily, Flow reward và demo đã chuyển sang Recent. Quest ngày cũ bị xóa khi sang ngày mới.
+- Objectives, Energy, XP từ gameplay event, Daily, Flow reward và demo dùng Recent. Từ 0.28.1, `GrantExperience(amount, receipt)` giữ receipt vĩnh viễn cho lượt cấp mới. Quest ngày cũ bị xóa khi sang ngày mới.
 - Lượt chơi đã giao thưởng được gộp vào `flow.stats:runs`, `flow.stats:wins`, `flow.stats:best_won_level`
   (hằng số trên `FlowEconomyBridge`). Save v0.27 được gộp một lần khi khởi động; save cũ vẫn đọc được, không cần migration.
 - `EconomyTransaction.Delete(key)` và `Keys(prefix)` cho phép module tự dọn dữ liệu của mình trong cùng giao dịch.
@@ -538,7 +538,8 @@ Bộ demo/generator và luồng update cần được compile/chạy thử khi b
 - Gắn **PurchaseModule**, chọn provider (Unity IAP hoặc simulation) và **verifier bắt buộc**.
   Bản release dùng `ServerPurchaseVerifier` (POST JSON tới HTTPS endpoint, cần trả `valid/transactionId/productId`).
 - Luồng: store báo order → verifier → một giao dịch Wallet với receipt vĩnh viễn `iap:<transactionId>` → confirm với store.
-  Lỗi mạng/lỗi lưu giữ order ở trạng thái pending, thử lại khi quay lại app hoặc gọi `RetryPendingAsync()`.
+  Adapter Unity IAP chờ callback xác nhận cùng transaction ID. Nếu xác nhận lỗi hoặc quá 30 giây, order vẫn pending. Thử lại khi quay lại app hoặc gọi `RetryPendingAsync()`.
+  Khi khởi tạo store lỗi, nút Buy trên `StoreProductView` chuyển thành Retry. Có thể chỉnh `retryLabel` trong Inspector.
   Store gửi lại order đã cấp thì chỉ confirm, không cấp lần hai. Non-consumable restore trên máy mới không cộng thưởng hai lần.
 - API: `BuyAsync`, `RestoreAsync`, `CanBuy`, `Owns`, `HasEntitlement`, `StoreProducts` (giá địa phương), sự kiện `Granted`.
 - `purchasing-simulation` chỉ chạy trong Editor/development build, ném lỗi ở release. `purchasing-unity-iap` tự thêm

@@ -13,13 +13,14 @@ namespace BaseUnity.Purchasing.UnityIap
     public sealed class UnityIapPurchaseProvider : PurchaseProvider
     {
         public override IPurchaseBackend Create() => new Backend();
-        private sealed class Backend : IPurchaseBackend
+        private sealed class Backend : IPurchaseBackend, IAsyncPurchaseConfirmation
         {
             private StoreController store;
             private IReadOnlyList<PurchaseProduct> catalog;
             private bool disposed;
             private readonly SynchronizationContext context = SynchronizationContext.Current;
             private readonly Dictionary<string, PendingOrder> pending = new Dictionary<string, PendingOrder>();
+            private readonly Dictionary<string, TaskCompletionSource<bool>> confirmations = new Dictionary<string, TaskCompletionSource<bool>>();
             private TaskCompletionSource<bool> productsReady, purchasesFetched;
             public event Action<StorePurchase> Pending;
             public event Action<string> Failed;
@@ -30,6 +31,7 @@ namespace BaseUnity.Purchasing.UnityIap
             {
                 if (Application.isEditor || !Application.isMobilePlatform) throw new PlatformNotSupportedException("Real IAP requires Android/iOS. Editor fake-store purchases are not granted.");
                 catalog = products; store = UnityIAPServices.StoreController();
+                store.OnPurchaseConfirmed += PurchaseConfirmed;
                 store.OnPurchasePending += PurchasePending; store.OnPurchaseFailed += PurchaseFailed; store.OnPurchaseDeferred += PurchaseDeferred;
                 store.OnPurchasesFetched += PurchasesFetched; store.OnPurchasesFetchFailed += PurchasesFailed;
                 store.OnProductsFetched += ProductsFetched; store.OnProductsFetchFailed += ProductsFailed; store.OnStoreDisconnected += Disconnected;
@@ -84,8 +86,53 @@ namespace BaseUnity.Purchasing.UnityIap
             {
                 if (disposed) throw new ObjectDisposedException(nameof(Backend));
                 if (!pending.TryGetValue(purchase.transactionId, out var order)) throw new InvalidOperationException("Pending store order not found.");
-                store.ConfirmPurchase(order); pending.Remove(purchase.transactionId);
+                if (order != null) store.ConfirmPurchase(order);
             }
+            private void PurchaseConfirmed(Order result) => Dispatch(() =>
+            {
+                string id = result.Info.TransactionID;
+                if (string.IsNullOrEmpty(id) || !pending.ContainsKey(id)) return;
+                confirmations.TryGetValue(id, out var waiting);
+                if (result is ConfirmedOrder)
+                {
+                    // Keep a late acknowledgement for a retry after a timeout.
+                    pending[id] = null;
+                    waiting?.TrySetResult(true);
+                }
+                else if (result is FailedOrder failure)
+                    waiting?.TrySetException(new InvalidOperationException(failure.FailureReason + ": " + failure.Details));
+            });
+
+            public async Task ConfirmAsync(StorePurchase purchase, CancellationToken cancellation)
+            {
+                cancellation.ThrowIfCancellationRequested();
+                string id = purchase.transactionId;
+                if (pending.TryGetValue(id, out var order) && order == null)
+                {
+                    pending.Remove(id);
+                    return;
+                }
+
+                var waiting = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                confirmations.Add(id, waiting);
+                try
+                {
+                    using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation))
+                    using (timeout.Token.Register(() => waiting.TrySetCanceled()))
+                    {
+                        timeout.CancelAfter(TimeSpan.FromSeconds(30));
+                        Confirm(purchase);
+                        await waiting.Task;
+                        pending.Remove(id);
+                    }
+                }
+                catch (OperationCanceledException) when (!cancellation.IsCancellationRequested && !disposed)
+                {
+                    throw new TimeoutException("Store confirmation timed out. Retry the pending order.");
+                }
+                finally { confirmations.Remove(id); }
+            }
+
             public async Task<bool> RestoreAsync(CancellationToken cancellation)
             {
                 if (purchasesFetched != null && !purchasesFetched.Task.IsCompleted) return false;
@@ -107,6 +154,8 @@ namespace BaseUnity.Purchasing.UnityIap
                 if (store == null) return;
                 store.OnPurchasePending -= PurchasePending; store.OnPurchaseFailed -= PurchaseFailed; store.OnPurchaseDeferred -= PurchaseDeferred;
                 store.OnPurchasesFetched -= PurchasesFetched; store.OnPurchasesFetchFailed -= PurchasesFailed; store.OnProductsFetched -= ProductsFetched; store.OnProductsFetchFailed -= ProductsFailed; store.OnStoreDisconnected -= Disconnected;
+                store.OnPurchaseConfirmed -= PurchaseConfirmed;
+                foreach (var waiting in confirmations.Values) waiting.TrySetCanceled();
                 productsReady?.TrySetCanceled(); purchasesFetched?.TrySetCanceled(); Pending = null; Failed = null;
             }
         }

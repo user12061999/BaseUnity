@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.28.1
+
+- Wait for Unity IAP confirmation by transaction ID. Failed or timed-out confirmations remain available for retry after the wallet grant.
+- The product card offers Retry after store initialization fails. Restore and app focus can also reconnect.
+- Keep receipts for new direct XP grants permanently by default. The gameplay event bridge explicitly uses recent receipts.
+- Buffer up to 100 Firebase analytics events and property changes during initialization. Clear queued data when collection is disabled. Forward user properties to the SDK and simulation providers.
+- Source review only for this patch.
+
 ## 0.28.0
 
 - Bound EconomyStore save growth: receipts are now Permanent (one-time grants, store purchases) or Recent (high-volume events, last 512 kept). Objectives, Energy, XP, Daily, Flow rewards and the demo use Recent receipts. Reads and transactions use dictionaries/hash sets instead of list scans. Old saves load unchanged.

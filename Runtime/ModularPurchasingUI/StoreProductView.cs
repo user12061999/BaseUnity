@@ -12,6 +12,11 @@ namespace BaseUnity.Purchasing.UI
         public string productId = "coins_small";
         public Text titleLabel, priceLabel, ownedLabel;
         public Button buyButton;
+        [Tooltip("Optional label on the Buy button. On older prefabs the child Text is used.")]
+        public Text buyLabel;
+        public string retryLabel = "Retry";
+        private bool retryDisplayed;
+        private string previousBuyLabel;
         [Tooltip("Shown while the store is busy with this or another order.")] public GameObject busyIndicator;
         private PurchaseService purchases;
 
@@ -34,14 +39,30 @@ namespace BaseUnity.Purchasing.UI
             if (titleLabel) titleLabel.text = product == null ? "Unknown product: " + productId : string.IsNullOrEmpty(info?.title) ? productId : info.title;
             if (priceLabel) priceLabel.text = owned ? "" : purchases.Status != PurchaseStatus.Ready ? "..." : info?.price ?? "-";
             if (ownedLabel) ownedLabel.text = owned ? "Owned" : "";
-            if (buyButton) buyButton.interactable = purchases.CanBuy(productId);
+            bool retry = purchases.Status == PurchaseStatus.Failed;
+            if (retry != retryDisplayed)
+            {
+                if (!buyLabel && buyButton) buyLabel = buyButton.GetComponentInChildren<Text>(true);
+                if (buyLabel)
+                {
+                    if (retry) previousBuyLabel = buyLabel.text;
+                    buyLabel.text = retry ? retryLabel : previousBuyLabel;
+                }
+                retryDisplayed = retry;
+            }
+            if (buyButton) buyButton.interactable = retry || purchases.CanBuy(productId);
             if (busyIndicator) busyIndicator.SetActive(purchases.IsBusy);
-            if (message && purchases.LastError != null) message.text = purchases.LastError;
+            if (message) message.text = purchases.LastError ?? "";
         }
 
         public async void Buy()
         {
             if (purchases == null) return;
+            if (retryDisplayed || purchases.Status == PurchaseStatus.Failed)
+            {
+                await purchases.InitializeAsync();
+                return;
+            }
             if (!await purchases.BuyAsync(productId) && message) message.text = purchases.LastError ?? "Store not available";
         }
     }

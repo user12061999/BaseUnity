@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using BaseUnity.Analytics;
@@ -15,8 +14,8 @@ namespace BaseUnity.IntegrationModules
     {
         private readonly FirebaseService firebase;
         public FirebaseAnalyticsSink(FirebaseService firebase) { this.firebase = firebase ?? throw new ArgumentNullException(nameof(firebase)); }
-        public void Log(string name, IReadOnlyDictionary<string, string> parameters) => firebase.LogEvent(name, parameters.ToDictionary(p => p.Key, p => p.Value));
-        public void SetUserProperty(string name, string value) { }
+        public void Log(string name, IReadOnlyDictionary<string, string> parameters) => firebase.LogEventWhenReady(name, parameters);
+        public void SetUserProperty(string name, string value) => firebase.SetUserPropertyWhenReady(name, value);
     }
 
     /// <summary>Reads RemoteConfigService keys from Firebase Remote Config.</summary>
@@ -42,15 +41,29 @@ namespace BaseUnity.IntegrationModules
     public sealed class FirebaseBridgesModule : ModuleInstaller
     {
         public bool analytics = true, remoteConfig = true;
+        private AnalyticsService analyticsService;
+        private FirebaseService firebase;
+        private IDisposable analyticsSink;
         // After Firebase (-40); Remote Config fetches on its first Tick, after every Install.
         public override int Priority => -30;
 
         public override void Install(ModuleBootstrap bootstrap)
         {
-            var firebase = bootstrap.Services.Get<FirebaseService>();
-            // The sink lives as long as the bootstrap, so its removal handle is not kept.
-            if (analytics && bootstrap.Services.TryGet(out AnalyticsService service)) service.AddSink(new FirebaseAnalyticsSink(firebase));
+            firebase = bootstrap.Services.Get<FirebaseService>();
+            if (analytics && bootstrap.Services.TryGet(out analyticsService))
+            {
+                analyticsService.CollectionDisabled += firebase.ClearPendingAnalytics;
+                analyticsSink = analyticsService.AddSink(new FirebaseAnalyticsSink(firebase));
+            }
             if (remoteConfig && bootstrap.Services.TryGet(out RemoteConfigService config)) config.Source = new FirebaseRemoteConfigSource(firebase);
+        }
+
+        private void OnDestroy()
+        {
+            if (analyticsService == null) return;
+            analyticsService.CollectionDisabled -= firebase.ClearPendingAnalytics;
+            analyticsSink?.Dispose();
+            firebase.ClearPendingAnalytics();
         }
     }
 }

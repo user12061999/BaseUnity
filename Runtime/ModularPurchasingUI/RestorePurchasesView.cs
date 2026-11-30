@@ -18,7 +18,8 @@ namespace BaseUnity.Purchasing.UI
                 var root = ModuleBootstrap.Instance;
                 if (!root || !root.IsReady || !root.Services.TryGet(out purchases)) return;
             }
-            if (restoreButton) restoreButton.interactable = purchases.Status == PurchaseStatus.Ready && !purchases.IsBusy;
+            if (restoreButton) restoreButton.interactable = !purchases.IsBusy &&
+                (purchases.Status == PurchaseStatus.Ready || purchases.Status == PurchaseStatus.Failed);
         }
 
         public async void Restore()

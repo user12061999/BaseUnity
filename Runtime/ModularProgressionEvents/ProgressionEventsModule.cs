@@ -16,7 +16,7 @@ namespace BaseUnity.ProgressionEvents
             subscription=bootstrap.Services.Get<EventBus>().Subscribe<GameplayProgressEvent>(e=> {
                 long xp=e.eventId=="win"?experiencePerWin:e.eventId=="lose"?experiencePerLoss:0;
                 if(xp==0||progression.IsMaximumLevel)return;EconomyStore.ValidateKey(e.receipt);if(e.amount<1)throw new ArgumentOutOfRangeException(nameof(e.amount));
-                var result=progression.GrantExperience(checked(xp*e.amount),"event:"+e.receipt);
+                var result=progression.GrantExperience(checked(xp*e.amount),"event:"+e.receipt,ReceiptRetention.Recent);
                 if(result==TransactionResult.Rejected&&!progression.IsMaximumLevel)throw new InvalidOperationException("XP transaction rejected; progress event must be retried");
             });
         }

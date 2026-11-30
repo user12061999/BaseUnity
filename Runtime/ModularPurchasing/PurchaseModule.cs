@@ -33,7 +33,12 @@ namespace BaseUnity.Purchasing
             Initialize();
         }
 
-        public override void Focus(bool focused) { if (focused && service != null && service.PendingCount > 0) _ = service.RetryPendingAsync(); }
+        public override void Focus(bool focused)
+        {
+            if (!focused || service == null) return;
+            if (initializeOnStart && service.Status == PurchaseStatus.Failed) Initialize();
+            else if (service.Status == PurchaseStatus.Ready && service.PendingCount > 0) _ = service.RetryPendingAsync();
+        }
 
         private async void Initialize()
         {

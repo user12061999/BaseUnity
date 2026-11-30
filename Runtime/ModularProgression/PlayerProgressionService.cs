@@ -22,7 +22,10 @@ namespace BaseUnity.Progression
         public long ExperienceIntoLevel => IsMaximumLevel?0:TotalExperience%perLevel;
         public long ExperiencePerLevel => perLevel;
         public long ExperienceToNextLevel => IsMaximumLevel?0:perLevel-ExperienceIntoLevel;
-        public TransactionResult GrantExperience(long amount,string receipt)
+        public TransactionResult GrantExperience(long amount,string receipt) =>
+            GrantExperience(amount, receipt, ReceiptRetention.Permanent);
+
+        public TransactionResult GrantExperience(long amount,string receipt,ReceiptRetention retention)
         {
             EconomyStore.ValidateKey(receipt);if(amount<1)throw new ArgumentOutOfRangeException(nameof(amount));
             return store.Transact(prefix+"xp:"+receipt,tx=> {
@@ -31,7 +34,7 @@ namespace BaseUnity.Progression
                 long highest=Math.Max(1,tx.Read(prefix+"rewardedLevel"));long gained=Math.Max(0,after-Math.Max(highest,before));
                 if(gained>0)tx.Grant(rewards.Select(r=>new EconomyReward { kind=r.kind,id=r.id,amount=checked(r.amount*gained) }));
                 tx.Write(prefix+"xp",next);tx.Write(prefix+"rewardedLevel",Math.Max(highest,after));return true;
-            },ReceiptRetention.Recent);
+            },retention);
         }
     }
 }

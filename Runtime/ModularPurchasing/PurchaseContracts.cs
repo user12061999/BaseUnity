@@ -59,6 +59,12 @@ namespace BaseUnity.Purchasing
         Task<bool> RestoreAsync(CancellationToken cancellation);
     }
 
+    /// <summary>Stores that acknowledge confirmation through a later callback implement this alongside IPurchaseBackend.</summary>
+    public interface IAsyncPurchaseConfirmation
+    {
+        Task ConfirmAsync(StorePurchase purchase, CancellationToken cancellation);
+    }
+
     public abstract class PurchaseProvider : ScriptableObject { public abstract IPurchaseBackend Create(); }
 
     /// <summary>Checks a receipt with a trusted party (your server). Rewards are only granted after it returns true.</summary>

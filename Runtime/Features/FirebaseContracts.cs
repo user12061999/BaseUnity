@@ -18,6 +18,11 @@ namespace BaseUnity.Features {
         public RemoteDefault[] defaults = Array.Empty<RemoteDefault>();
     }
     public abstract class FirebaseProvider : ScriptableObject { public abstract IFirebaseBackend Create(); }
+    public interface IFirebaseUserProperties
+    {
+        void SetUserProperty(string name, string value);
+    }
+
     public interface IFirebaseBackend : IDisposable
     {
         Task InitializeAsync(FirebaseSettings settings, CancellationToken cancellation);

@@ -32,6 +32,7 @@ namespace BaseUnity.Analytics
         public bool CollectionEnabled => collectionEnabled;
         public int Buffered => buffer.Count;
         public event Action<Exception> SinkError;
+        public event Action CollectionDisabled;
 
         public static bool IsValidName(string name) => name != null && Name.IsMatch(name) && !ReservedPrefixes.Any(p => name.StartsWith(p, StringComparison.Ordinal));
 
@@ -47,7 +48,11 @@ namespace BaseUnity.Analytics
         public void SetCollectionEnabled(bool enabled)
         {
             collectionEnabled = enabled;
-            if (!enabled) buffer.Clear();
+            if (!enabled)
+            {
+                buffer.Clear();
+                CollectionDisabled?.Invoke();
+            }
         }
 
         public bool Log(string name, IDictionary<string, object> parameters = null)

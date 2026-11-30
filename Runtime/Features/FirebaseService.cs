@@ -13,6 +13,8 @@ namespace BaseUnity.Features
         private readonly Func<IFirebaseBackend> factory;
         private readonly Dictionary<string, string> defaults = new Dictionary<string, string>();
         private Dictionary<string, string> remote = new Dictionary<string, string>();
+        private const int AnalyticsBufferCapacity = 100;
+        private readonly Queue<Action> pendingAnalytics = new Queue<Action>();
         private IFirebaseBackend backend;
         private CancellationTokenSource lifetime = new CancellationTokenSource();
         private Task<bool> initialization;
@@ -46,11 +48,18 @@ namespace BaseUnity.Features
                 }
                 token.ThrowIfCancellationRequested();
                 backend.SetCollection(settings.analytics, settings.crashlytics);
-                LastError = null; Status = FeatureStatus.Ready; return true;
+                LastError = null;
+                Status = FeatureStatus.Ready;
+                while (pendingAnalytics.Count > 0) pendingAnalytics.Dequeue()();
+                return true;
             }
             catch (Exception error)
             {
-                if (!token.IsCancellationRequested) { LastError = error.Message; Status = FeatureStatus.Failed; backend?.Dispose(); backend = null; }
+                if (!token.IsCancellationRequested)
+                {
+                    ClearPendingAnalytics();
+                    LastError = error.Message; Status = FeatureStatus.Failed; backend?.Dispose(); backend = null;
+                }
                 return false;
             }
         }
@@ -60,6 +69,41 @@ namespace BaseUnity.Features
             try { backend.LogEvent(name, parameters); return true; }
             catch (Exception error) { LastError = error.Message; return false; }
         }
+        public void ClearPendingAnalytics() => pendingAnalytics.Clear();
+
+        private void SendWhenReady(Action send)
+        {
+            if (disposed || !Enabled || !settings.analytics) return;
+            if (Status == FeatureStatus.Ready) send();
+            else if (Status == FeatureStatus.Initializing)
+            {
+                if (pendingAnalytics.Count >= AnalyticsBufferCapacity) pendingAnalytics.Dequeue();
+                pendingAnalytics.Enqueue(send);
+            }
+        }
+
+        public void LogEventWhenReady(string name, IReadOnlyDictionary<string, string> parameters)
+        {
+            var copy = new Dictionary<string, string>();
+            if (parameters != null)
+                foreach (var pair in parameters) copy.Add(pair.Key, pair.Value);
+            SendWhenReady(() => LogEvent(name, copy));
+        }
+
+        public void SetUserPropertyWhenReady(string name, string value)
+        {
+            SendWhenReady(() =>
+            {
+                if (!(backend is IFirebaseUserProperties properties))
+                {
+                    LastError = "Firebase provider does not implement user properties.";
+                    return;
+                }
+                try { properties.SetUserProperty(name, value); }
+                catch (Exception error) { LastError = error.Message; }
+            });
+        }
+
         public bool RecordException(Exception error)
         {
             if (disposed || !Enabled || !settings.crashlytics || Status != FeatureStatus.Ready || error == null) return false;
@@ -101,6 +145,7 @@ namespace BaseUnity.Features
         }
         private void Shutdown()
         {
+            ClearPendingAnalytics();
             lifetime.Cancel(); backend?.Dispose(); backend = null; remote.Clear(); initialization = null; fetching = false;
             lifetime.Dispose(); lifetime = new CancellationTokenSource();
         }

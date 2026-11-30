@@ -189,7 +189,13 @@ namespace BaseUnity.Purchasing
                     if (result == TransactionResult.Success) Granted?.Invoke(product.id);
                 }
                 lifetime.Token.ThrowIfCancellationRequested();
-                if (purchase.requiresConfirmation) backend.Confirm(purchase);
+                if (purchase.requiresConfirmation)
+                {
+                    if (backend is IAsyncPurchaseConfirmation confirmations)
+                        await PurchaseTasks.Wait(confirmations.ConfirmAsync(purchase, lifetime.Token), lifetime.Token);
+                    else
+                        backend.Confirm(purchase);
+                }
                 pending.Remove(purchase.transactionId);
                 LastError = null;
             }

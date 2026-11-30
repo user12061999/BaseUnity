@@ -16,7 +16,7 @@ namespace BaseUnity.Integrations
     public sealed class FirebaseSdkProvider : FirebaseProvider
     {
         public override IFirebaseBackend Create() => new Backend();
-        private sealed class Backend : IFirebaseBackend
+        private sealed class Backend : IFirebaseBackend, IFirebaseUserProperties
         {
             private FirebaseSettings settings;
             private bool disposed, ready;
@@ -56,6 +56,10 @@ namespace BaseUnity.Integrations
                 if (!ready) return;
                 FirebaseAnalytics.SetAnalyticsCollectionEnabled(analytics && !disposed);
                 Crashlytics.IsCrashlyticsCollectionEnabled = crashlytics && !disposed;
+            }
+            public void SetUserProperty(string name, string value)
+            {
+                if (!disposed && settings.analytics) FirebaseAnalytics.SetUserProperty(name, value);
             }
             public void LogEvent(string name, IDictionary<string, string> parameters)
             {

@@ -16,6 +16,8 @@ namespace BaseUnity.FlowEconomy
         private readonly Dictionary<string,GameOutcome> memory=new Dictionary<string,GameOutcome>();
         private readonly IDisposable guard;
         private bool busy,disposed;
+        /// <summary>Optional level-specific rewards and progress, committed together with the outcome receipt.</summary>
+        public Action<EconomyTransaction, GameOutcome> ApplyLevelOutcome { get; set; }
         public string LastError { get; private set; }
         public bool HasPending => memory.Count>0||store.Keys("flow:").Any(k=>k.EndsWith(":pending",StringComparison.Ordinal)&&store.Read(k)>0);
         public FlowEconomyBridge(GameFlowService flow,EconomyStore store,EventBus events,FlowRewardConfig config)
@@ -56,7 +58,9 @@ namespace BaseUnity.FlowEconomy
                 foreach(var outcome in memory.Values.ToArray()) {
                     string key="flow:"+outcome.runId;
                     var result=store.Transact(key+":reward",tx=> {
-                        tx.Grant(outcome.won?win:lose);tx.Write(key+":pending",1);tx.Write(key+":won",outcome.won?1:0);tx.Write(key+":level",outcome.level);tx.Write(key+":progress",progress?1:0);return true;
+                        if (ApplyLevelOutcome == null) tx.Grant(outcome.won?win:lose);
+                        else ApplyLevelOutcome(tx, outcome);
+                        tx.Write(key+":pending",1);tx.Write(key+":won",outcome.won?1:0);tx.Write(key+":level",outcome.level);tx.Write(key+":progress",progress?1:0);return true;
                     },ReceiptRetention.Recent);
                     if(result==TransactionResult.Rejected)throw new InvalidOperationException("Outcome transaction rejected");memory.Remove(outcome.runId);
                 }

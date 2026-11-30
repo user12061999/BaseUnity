@@ -15,7 +15,7 @@ namespace BaseUnity.Flow
     {
         public GamePhase Phase { get; private set; } = GamePhase.Bootstrap;
         public int Level { get; private set; } = 1;
-        public int LevelCount { get; }
+        public int LevelCount { get; private set; }
         public string RunId { get; private set; }
         public event Action<GameOutcome> Completed;
         private readonly System.Collections.Generic.List<Func<bool>> guards=new System.Collections.Generic.List<Func<bool>>();
@@ -51,9 +51,16 @@ namespace BaseUnity.Flow
         }
         /// <summary>Restore a saved selection before a run. Scene transitions and active runs are never modified.</summary>
         public bool RestoreLevel(int level)
+            => RestoreLevel(level, LevelCount);
+
+        public bool RestoreLevel(int level, int levelCount)
         {
-            if(level<1||level>LevelCount)throw new ArgumentOutOfRangeException(nameof(level));
-            if(disposed||(Phase!=GamePhase.Bootstrap&&Phase!=GamePhase.Home))return false;Level=level;Notify();return true;
+            if(level < 1 || level > levelCount) throw new ArgumentOutOfRangeException(nameof(level));
+            if(disposed || (Phase != GamePhase.Bootstrap && Phase != GamePhase.Home)) return false;
+            LevelCount = levelCount;
+            Level = level;
+            Notify();
+            return true;
         }
         public Task<bool> HomeAsync() => Move(true,Level);
         public Task<bool> PlayAsync() => Phase==GamePhase.Home?Move(false,Level):Task.FromResult(false);

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.29.0
+
+- Restore Purchases waits for the initial inventory fetch, then uses Unity IAP's restore-triggered fetch and waits for pending orders. Overlapping retries share the pending store operation.
+- Daily Quests reconcile a future saved day against trusted UTC. Packed per-day claim flags survive pruning and include recoverable claims from older saves.
+- Optional Level Catalog provides stable save IDs, legacy level mapping, per-level targets, time, energy cost and win/loss rewards. The complete demo generator creates a ten-level catalog.
+- Source review only. Unity tests and builds were not run.
+
 ## 0.28.1
 
 - Wait for Unity IAP confirmation by transaction ID. Failed or timed-out confirmations remain available for retry after the wallet grant.

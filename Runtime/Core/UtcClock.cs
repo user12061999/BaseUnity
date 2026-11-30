@@ -10,6 +10,11 @@ namespace BaseUnity.Core
         bool IsTrusted { get; }
     }
 
+    public interface ITrustedTimeNotifications
+    {
+        event Action TrustedTimeApplied;
+    }
+
     public sealed class SystemUtcClock : IUtcClock
     {
         public long UtcSeconds => DateTimeOffset.UtcNow.ToUnixTimeSeconds();

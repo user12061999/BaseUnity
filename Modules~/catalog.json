@@ -1091,6 +1091,20 @@
       ]
     },
     {
+      "id": "level-catalog",
+      "name": "Level Catalog",
+      "package": "com.baseunity.level-catalog",
+      "assembly": "BaseUnity.Levels",
+      "description": "Stable level IDs, gameplay settings, result rewards and migration from numeric demo saves.",
+      "requires": ["gameflow-economy"],
+      "references": ["BaseUnity.Core", "BaseUnity.Flow", "BaseUnity.Wallet", "BaseUnity.FlowEconomy"],
+      "engineDependencies": [],
+      "files": [
+        "Runtime/ModularLevels/LevelCatalog.cs",
+        "Runtime/ModularLevels/LevelCatalogModule.cs"
+      ]
+    },
+    {
       "id": "playable-demo",
       "name": "Complete Playable Demo",
       "package": "com.baseunity.playable-demo",
@@ -1107,6 +1121,7 @@
         "energy-ui",
         "player-progression-ui",
         "progression-events",
+        "level-catalog",
         "time-guard"
       ],
       "references": [
@@ -1115,6 +1130,7 @@
         "BaseUnity.Wallet",
         "BaseUnity.Energy",
         "BaseUnity.Progression",
+        "BaseUnity.Levels",
         "Unity.ugui"
       ],
       "engineDependencies": [],

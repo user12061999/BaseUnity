@@ -136,7 +136,8 @@ namespace BaseUnity.Purchasing
         /// <summary>Retries orders whose verification or save failed (for example offline). Call on resume or from a UI.</summary>
         public async Task RetryPendingAsync()
         {
-            foreach (var purchase in pending.Values.ToArray()) await Process(purchase);
+            foreach (string id in pending.Keys.ToArray())
+                if (pending.TryGetValue(id, out var order)) await Process(order);
         }
 
         private void OnFailed(string error)

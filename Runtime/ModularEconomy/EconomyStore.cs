@@ -115,6 +115,7 @@ namespace BaseUnity.EconomyModules
         public int RecentReceiptCapacity { get; }
         public int PermanentReceiptCount => permanent.Count;
         public int RecentReceiptCount => recent.Count;
+        public string[] SnapshotRecentReceipts() => recent.ToArray();
 
         public EconomyStore(ISaveStore saves, string slot = "baseunity_modular_economy", int recentReceiptCapacity = DefaultRecentReceiptCapacity)
         {

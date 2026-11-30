@@ -510,6 +510,16 @@ Theo yêu cầu mới, đợt này **chỉ cập nhật code**: không chạy Un
 Các số kiểm chứng v0.23–v0.26 ở trên là lịch sử, không phải kết quả của v0.27.
 Bộ demo/generator và luồng update cần được compile/chạy thử khi bạn chủ động quay lại bước kiểm thử.
 
+## Level Catalog (v0.29)
+
+Chọn **level-catalog** trong Module Manager để dùng cùng GameFlow Economy. Preset **Complete Playable Demo** cài module này và trình tạo demo gắn sẵn `LevelCatalog.asset` với 10 màn. Với demo đã tạo từ trước, thêm **LevelCatalogModule** lên cùng bootstrap và gán một asset từ **Create > BaseUnity > Modules > Level Catalog**.
+
+Mỗi phần tử trong `levels` có ID, số mục tiêu, số giây, năng lượng (0 cho màn miễn phí) và danh sách thưởng win/lose. Thứ tự trong Inspector quyết định màn kế tiếp. Phần thưởng và ID màn tiếp tục được lưu trong cùng giao dịch. Home sau khi thắng chọn màn kế, Retry chơi lại màn vừa kết thúc, màn cuối có thể chơi lại.
+
+Khi nâng game cũ, gán `legacyLevel` bằng số thứ tự màn **trong bản đã phát hành**. Màn thêm mới đặt 0. Khi đã lưu ID, có thể đổi thứ tự nhưng cần giữ nguyên ID của màn đã phát hành. Thiếu ánh xạ hoặc ID đang lưu sẽ báo lỗi để bạn sửa catalog trước khi tiếp tục.
+
+Daily Quest dùng giờ máy chủ khi có Time Guard đã đồng bộ. Nếu ngày lưu nằm trong tương lai, tiến độ được chuyển về ngày UTC đúng và giữ dấu nhận thưởng. Bản nâng cấp chuyển các dấu nhận còn trong save cũ, gồm receipt gần đây và trạng thái ngày đang chơi.
+
 ## Module mới (v0.28)
 
 ### Save Economy có giới hạn

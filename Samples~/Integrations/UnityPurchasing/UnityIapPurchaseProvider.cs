@@ -50,22 +50,31 @@ namespace BaseUnity.Purchasing.UnityIap
                         store.FetchProductsWithNoRetries(definitions); await productsReady.Task;
                     }
                 }
+                purchasesFetched = NewSignal();
                 store.FetchPurchases();
+                await WaitForStore(purchasesFetched.Task, cancellation);
             }
             private void ProductsFetched(List<Product> products) => Dispatch(() => productsReady.TrySetResult(true));
             private void ProductsFailed(ProductFetchFailed failure) => Dispatch(() => productsReady.TrySetException(new InvalidOperationException(failure.FailureReason)));
-            private void Disconnected(StoreConnectionFailureDescription failure) => Dispatch(() => { productsReady?.TrySetException(new InvalidOperationException(failure.Message)); Failed?.Invoke(failure.Message); });
+            private void Disconnected(StoreConnectionFailureDescription failure) => Dispatch(() =>
+            {
+                var error = new InvalidOperationException(failure.Message);
+                productsReady?.TrySetException(error);
+                purchasesFetched?.TrySetException(error);
+                restoreResponse?.TrySetException(error);
+                Failed?.Invoke(failure.Message);
+            });
             private void PurchaseFailed(FailedOrder order) => Dispatch(() => Failed?.Invoke(order.FailureReason + ": " + order.Details));
             private void PurchaseDeferred(DeferredOrder order) => Dispatch(() => Failed?.Invoke("Purchase deferred. Waiting for store approval."));
             private void PurchasePending(PendingOrder order) => Dispatch(() => Forward(order, true));
-            private void Forward(Order order, bool confirm)
+            private bool Forward(Order order, bool confirm)
             {
                 var items = order.CartOrdered.Items().ToArray();
-                if (items.Length != 1 || items[0].Quantity != 1) { Failed?.Invoke("Only single-product, single-quantity orders are supported; order remains pending."); return; }
+                if (items.Length != 1 || items[0].Quantity != 1) { Failed?.Invoke("Only single-product, single-quantity orders are supported; order remains pending."); return false; }
                 string id = items[0].Product.definition.id;
-                if (!confirm && !catalog.Any(x => x.id == id && x.kind == ProductKind.NonConsumable)) return;
+                if (!confirm && !catalog.Any(x => x.id == id && x.kind == ProductKind.NonConsumable)) return true;
                 string transaction = order.Info.TransactionID;
-                if (string.IsNullOrWhiteSpace(transaction)) { Failed?.Invoke("Store transaction ID is missing."); return; }
+                if (string.IsNullOrWhiteSpace(transaction)) { Failed?.Invoke("Store transaction ID is missing."); return false; }
                 if (confirm) pending[transaction] = (PendingOrder)order;
                 string jws = order.Info.Apple?.jwsRepresentation;
                 Pending?.Invoke(new StorePurchase { transactionId = transaction, productId = id,
@@ -74,11 +83,18 @@ namespace BaseUnity.Purchasing.UnityIap
                     originalTransactionId = order.Info.Apple?.OriginalTransactionID,
                     storeProductId = items[0].Product.definition.storeSpecificId, applicationId = Application.identifier,
                     store = Application.platform == RuntimePlatform.IPhonePlayer ? "AppleAppStore" : "GooglePlay", requiresConfirmation = confirm });
+                return true;
             }
             private void PurchasesFetched(Orders orders) => Dispatch(() => {
-                foreach (var order in orders.PendingOrders) Forward(order, true);
-                foreach (var order in orders.ConfirmedOrders) Forward(order, false);
-                purchasesFetched?.TrySetResult(true);
+                try
+                {
+                    bool complete = true;
+                    foreach (var order in orders.PendingOrders) complete &= Forward(order, true);
+                    foreach (var order in orders.ConfirmedOrders) complete &= Forward(order, false);
+                    if (!complete && restoreResponse != null) throw new InvalidOperationException("Some store orders could not be restored.");
+                    purchasesFetched?.TrySetResult(true);
+                }
+                catch (Exception error) { purchasesFetched?.TrySetException(error); }
             });
             private void PurchasesFailed(PurchasesFetchFailureDescription failure) => Dispatch(() => { purchasesFetched?.TrySetException(new InvalidOperationException(failure.Message)); Failed?.Invoke(failure.Message); });
             public void Purchase(string productId) { if (disposed) throw new ObjectDisposedException(nameof(Backend)); store.PurchaseProduct(store.GetProducts().First(p => p.definition.id == productId)); }
@@ -133,19 +149,51 @@ namespace BaseUnity.Purchasing.UnityIap
                 finally { confirmations.Remove(id); }
             }
 
-            public async Task<bool> RestoreAsync(CancellationToken cancellation)
+            private Task restoreOperation;
+            private static TaskCompletionSource<bool> NewSignal() =>
+                new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            private static async Task WaitForStore(Task operation, CancellationToken cancellation)
             {
-                if (purchasesFetched != null && !purchasesFetched.Task.IsCompleted) return false;
-                var restored = new TaskCompletionSource<bool>(); purchasesFetched = new TaskCompletionSource<bool>(); Observe(restored.Task); Observe(purchasesFetched.Task);
                 using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation))
                 {
-                    timeout.CancelAfter(TimeSpan.FromSeconds(60));
-                    using (timeout.Token.Register(() => { restored.TrySetCanceled(); purchasesFetched.TrySetCanceled(); }))
+                    var expired = Task.Delay(TimeSpan.FromSeconds(60), timeout.Token);
+                    if (await Task.WhenAny(operation, expired) != operation)
                     {
-                        store.RestoreTransactions((success, error) => Dispatch(() => { if (success) restored.TrySetResult(true); else restored.TrySetException(new InvalidOperationException(error)); }));
-                        await restored.Task; store.FetchPurchases(); return await purchasesFetched.Task;
+                        cancellation.ThrowIfCancellationRequested();
+                        throw new TimeoutException("Still waiting for the store. Try Restore again.");
                     }
+                    timeout.Cancel();
+                    await operation;
                 }
+            }
+
+            public async Task<bool> RestoreAsync(CancellationToken cancellation)
+            {
+                // Fetch callbacks have no request ID. Rejoin an outstanding restore after a timeout.
+                if (restoreOperation == null || restoreOperation.IsCompleted)
+                {
+                    restoreOperation = RestoreFromStore();
+                    Observe(restoreOperation);
+                }
+                await WaitForStore(restoreOperation, cancellation);
+                return true;
+            }
+
+            private TaskCompletionSource<bool> restoreResponse;
+            private async Task RestoreFromStore()
+            {
+                var response = restoreResponse = NewSignal();
+                var orders = purchasesFetched = NewSignal();
+                Observe(orders.Task);
+                store.RestoreTransactions((success, error) => Dispatch(() =>
+                {
+                    if (success) response.TrySetResult(true);
+                    else response.TrySetException(new InvalidOperationException(error));
+                }));
+                await response.Task;
+                // Unity IAP starts FetchPurchases itself after a successful restore.
+                await orders.Task;
             }
             private static void Observe(Task task) { _ = task.ContinueWith(t => { var ignored = t.Exception; }, TaskContinuationOptions.OnlyOnFaulted); }
             public void Dispose()
@@ -156,7 +204,7 @@ namespace BaseUnity.Purchasing.UnityIap
                 store.OnPurchasesFetched -= PurchasesFetched; store.OnPurchasesFetchFailed -= PurchasesFailed; store.OnProductsFetched -= ProductsFetched; store.OnProductsFetchFailed -= ProductsFailed; store.OnStoreDisconnected -= Disconnected;
                 store.OnPurchaseConfirmed -= PurchaseConfirmed;
                 foreach (var waiting in confirmations.Values) waiting.TrySetCanceled();
-                productsReady?.TrySetCanceled(); purchasesFetched?.TrySetCanceled(); Pending = null; Failed = null;
+                productsReady?.TrySetCanceled(); purchasesFetched?.TrySetCanceled(); restoreResponse?.TrySetCanceled(); Pending = null; Failed = null;
             }
         }
     }

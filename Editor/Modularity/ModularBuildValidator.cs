@@ -202,6 +202,13 @@ namespace BaseUnity.Modularity
                 ctx.Require(c, "BaseUnity.Progression.PlayerProgressionModule");
                 if (Convert.ToInt64(Get(c, "experiencePerWin")) < 0 || Convert.ToInt64(Get(c, "experiencePerLoss")) < 0) ctx.add(true, "Progression event XP cannot be negative", c);
             },
+            ["BaseUnity.Levels.LevelCatalogModule"] = (c, ctx) =>
+            {
+                ctx.Require(c, "BaseUnity.FlowEconomy.FlowEconomyModule");
+                var catalog = Get(c, "catalog") as UnityEngine.Object;
+                if (!catalog) ctx.add(true, "Assign LevelCatalog", c);
+                else ValidateConfig(catalog, "Validate", c, ctx.add);
+            },
             ["BaseUnity.Demo.PlayableDemoController"] = PlayableDemo,
             ["BaseUnity.IntegrationModules.AdsModule"] = (c, ctx) => ctx.Require(c, "BaseUnity.IntegrationModules.ConsentModule"),
 
@@ -316,7 +323,16 @@ namespace BaseUnity.Modularity
                 ctx.Require(c, dependency);
             var energyModule = ctx.components.FirstOrDefault(x => x.gameObject == c.gameObject && x.GetType().FullName == "BaseUnity.Energy.EnergyModule");
             var energyConfig = Get(energyModule, "config");
-            if (config && energyConfig != null && Convert.ToInt32(Get(config, "energyPerRun")) > Convert.ToInt32(Get(energyConfig, "capacity")))
+            if (energyConfig == null) return;
+            int capacity = Convert.ToInt32(Get(energyConfig, "capacity"));
+            var levels = ctx.components.OfType<Behaviour>().FirstOrDefault(x => x.enabled && x.gameObject == c.gameObject && x.GetType().FullName == "BaseUnity.Levels.LevelCatalogModule");
+            if (levels)
+            {
+                foreach (var level in Items(Get(Get(levels, "catalog"), "levels")))
+                    if (Convert.ToInt32(Get(level, "energyCost")) > capacity)
+                        ctx.add(true, "Level energy cost exceeds capacity: " + Get(level, "id"), c);
+            }
+            else if (config && Convert.ToInt32(Get(config, "energyPerRun")) > capacity)
                 ctx.add(true, "Demo run energy cost exceeds energy capacity", c);
         }
 

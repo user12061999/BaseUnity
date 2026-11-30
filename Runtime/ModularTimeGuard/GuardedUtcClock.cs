@@ -18,7 +18,7 @@ namespace BaseUnity.TimeGuard
     /// the app is closed) and ignores rollbacks. Forward cheating across restarts can only be stopped with a trusted
     /// source: call <see cref="ApplyTrustedTime"/> with server time.
     /// </summary>
-    public sealed class GuardedUtcClock : IUtcClock
+    public sealed class GuardedUtcClock : IUtcClock, ITrustedTimeNotifications
     {
         public const long DefaultRollbackToleranceSeconds = 300;
 
@@ -36,6 +36,7 @@ namespace BaseUnity.TimeGuard
         /// <summary>The device clock was found earlier than time already used by the game.</summary>
         public bool RollbackDetected { get; private set; }
         public event Action<long> RollbackObserved;
+        public event Action TrustedTimeApplied;
 
         public GuardedUtcClock(ISaveStore saves, string slot = "baseunity_time_guard", Func<long> deviceUtcSeconds = null,
             Func<double> monotonicSeconds = null, long rollbackToleranceSeconds = DefaultRollbackToleranceSeconds)
@@ -78,7 +79,7 @@ namespace BaseUnity.TimeGuard
                 RollbackDetected = true;
                 RollbackObserved?.Invoke(current - deviceNow);
             }
-            anchorUtc = Math.Max(deviceNow, current);
+            anchorUtc = IsTrusted ? current : Math.Max(deviceNow, current);
             anchorMono = monotonic();
             state.highWater = anchorUtc;
         }
@@ -94,6 +95,7 @@ namespace BaseUnity.TimeGuard
             IsTrusted = true;
             RollbackDetected = false;
             Persist();
+            TrustedTimeApplied?.Invoke();
         }
 
         /// <summary>Writes the high-water mark if it changed. Cheap to call often.</summary>

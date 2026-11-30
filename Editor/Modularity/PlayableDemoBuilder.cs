@@ -109,6 +109,8 @@ namespace BaseUnity.Modularity
             Set(Ensure(root, "BaseUnity.Progression.PlayerProgressionModule"), "config", progressionConfig);
             Ensure(root, "BaseUnity.ProgressionEvents.ProgressionEventsModule");
             Ensure(root, "BaseUnity.TimeGuard.TimeGuardModule");
+            var levelCatalog = Config("BaseUnity.Levels.LevelCatalog", output + "/LevelCatalog.asset");
+            Set(Ensure(root, "BaseUnity.Levels.LevelCatalogModule"), "catalog", levelCatalog);
             var controller = Add(root, "BaseUnity.Demo.PlayableDemoController");
             Set(controller, "config", Config("BaseUnity.Demo.PlayableDemoConfig", output + "/PlayableDemoConfig.asset"));
 

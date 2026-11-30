@@ -1,0 +1,25 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace BaseUnity.Demo
+{
+    public sealed class LevelPreviewCard : MonoBehaviour
+    {
+        public Text title, details, waitLabel;
+        public Button playButton, refillButton;
+        public Text refillLabel;
+
+        public void Show(int level, int count, int targets, float seconds, int energy, long wait, long price, bool canRefill)
+        {
+            if (title) title.text = $"Level {level} / {count}";
+            if (details) details.text = $"{targets} targets · {seconds:0.##}s · {energy} energy";
+            if (waitLabel) waitLabel.text = wait > 0 ? $"Ready in {wait / 60}:{wait % 60:00}" : "";
+            if (playButton) playButton.interactable = wait == 0;
+            if (refillButton) refillButton.interactable = canRefill;
+            if (refillLabel) refillLabel.text = $"Refill {price} coin";
+        }
+
+        public void Play() => GetComponentInParent<PlayableDemoController>()?.Play();
+        public void Refill() => GetComponentInParent<PlayableDemoController>()?.BuyEnergy();
+    }
+}

@@ -1102,7 +1102,8 @@
       "files": [
         "Runtime/ModularLevels/LevelCatalog.cs",
         "Runtime/ModularLevels/LevelCatalogModule.cs"
-      ]
+      ],
+      "editorFiles": ["Editor/LevelCatalogWindow.cs"]
     },
     {
       "id": "playable-demo",
@@ -1137,6 +1138,8 @@
       "files": [
         "Runtime/ModularPlayableDemo/PlayableDemoConfig.cs",
         "Runtime/ModularPlayableDemo/PlayableDemoController.cs",
+        "Runtime/ModularPlayableDemo/LevelPreviewCard.cs",
+        "Runtime/ModularPlayableDemo/DemoPanelActions.cs",
         "Runtime/ModularPlayableDemo/TapTargetView.cs"
       ]
     }

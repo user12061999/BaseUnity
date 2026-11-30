@@ -127,13 +127,15 @@ namespace BaseUnity.Modularity
             foreach (var button in Components(economyCanvas, "UnityEngine.UI.Button").Where(c => c.name == "Demo win +1")) UnityEngine.Object.DestroyImmediate(button.gameObject);
 
             // 5. Home and Ingame layout.
-            var (wallet, energyBar, progressBar) = LayoutHome(home, controller, theme);
+            var (wallet, energyBar, progressBar) = LayoutHome(home, theme);
+            var preview = CreateLevelPreview(home.transform, controller, theme);
             var target = LayoutIngame(flowView, gameCanvas, controller, theme);
 
             // 6. Save prefabs, scenes and build settings.
             PrefabUtility.SaveAsPrefabAssetAndConnect(wallet.gameObject, output + "/WalletBar.prefab", InteractionMode.AutomatedAction);
             PrefabUtility.SaveAsPrefabAssetAndConnect(energyBar, output + "/EnergyBar.prefab", InteractionMode.AutomatedAction);
             PrefabUtility.SaveAsPrefabAssetAndConnect(progressBar, output + "/PlayerProgressionBar.prefab", InteractionMode.AutomatedAction);
+            PrefabUtility.SaveAsPrefabAssetAndConnect(preview, output + "/LevelPreviewCard.prefab", InteractionMode.AutomatedAction);
             PrefabUtility.SaveAsPrefabAssetAndConnect(target, output + "/TapTarget.prefab", InteractionMode.AutomatedAction);
             foreach (var panel in Components(root, "BaseUnity.UI.UIPanel"))
                 PrefabUtility.SaveAsPrefabAssetAndConnect(panel.gameObject, output + "/" + panel.name + ".prefab", InteractionMode.AutomatedAction);
@@ -184,7 +186,7 @@ namespace BaseUnity.Modularity
         }
 
         /// <summary>Title, wallet, energy bar with refill, XP bar, Play and the feature buttons.</summary>
-        private static (Transform wallet, GameObject energyBar, GameObject progressBar) LayoutHome(Component home, Component controller, ScriptableObject theme)
+        private static (Transform wallet, GameObject energyBar, GameObject progressBar) LayoutHome(Component home, ScriptableObject theme)
         {
             var title = Components(home, "UnityEngine.UI.Text").FirstOrDefault(c => (string)c.GetType().GetProperty("text").GetValue(c, null) == "ECONOMY SAMPLE");
             if (title) { Set(title, "text", "MOBILE DEMO"); Position(title, .9f, .07f); }
@@ -192,7 +194,7 @@ namespace BaseUnity.Modularity
             Rect(wallet.gameObject, new Vector2(.05f, .81f), new Vector2(.95f, .89f), Vector2.zero, Vector2.zero);
 
             var energyBar = Node("EnergyBar", home.transform);
-            Rect(energyBar, new Vector2(.05f, .74f), new Vector2(.54f, .81f), Vector2.zero, Vector2.zero);
+            Rect(energyBar, new Vector2(.05f, .74f), new Vector2(.95f, .81f), Vector2.zero, Vector2.zero);
             var energyView = Add(energyBar, "BaseUnity.Energy.UI.EnergyBarView");
             var energyLabel = Label("Energy", energyBar.transform, 0, theme);
             Rect(energyLabel.gameObject, new Vector2(0, .42f), Vector2.one, Vector2.zero, Vector2.zero);
@@ -201,9 +203,7 @@ namespace BaseUnity.Modularity
             var refillTimer = Label("Energy full", energyBar.transform, 0, theme);
             Rect(refillTimer.gameObject, Vector2.zero, new Vector2(1, .42f), Vector2.zero, Vector2.zero);
             Set(energyView, "timerLabel", refillTimer);
-            var refill = Button("Refill 50 coin", home.transform, .74f, theme, controller, "BuyEnergy");
-            Rect(refill.gameObject, new Vector2(.55f, .75f), new Vector2(.95f, .81f), Vector2.zero, Vector2.zero);
-            Set(controller, "refillButton", refill);
+
 
             var progressBar = Node("PlayerProgressionBar", home.transform);
             Rect(progressBar, new Vector2(.05f, .67f), new Vector2(.95f, .74f), Vector2.zero, Vector2.zero);
@@ -217,10 +217,42 @@ namespace BaseUnity.Modularity
             Set(xp, "fontSize", 24);
             Set(progressView, "experienceLabel", xp);
 
-            Button("Play", home.transform, .56f, theme, controller, "Play");
-            foreach (var item in new[] { Tuple.Create("Shop", .45f), Tuple.Create("Daily Reward", .34f), Tuple.Create("Quests", .23f), Tuple.Create("Achievements", .12f) })
-                Position(Components(home, "UnityEngine.UI.Button").First(c => c.name == item.Item1), item.Item2);
+            var shortcuts = new[] { "Shop", "Daily Reward", "Quests", "Achievements" };
+            for (int i = 0; i < shortcuts.Length; i++)
+            {
+                var button = Components(home, "UnityEngine.UI.Button").First(c => c.name == shortcuts[i]);
+                float x = i % 2 == 0 ? .06f : .52f;
+                float y = i < 2 ? .23f : .10f;
+                Rect(button.gameObject, new Vector2(x, y), new Vector2(x + .42f, y + .09f), Vector2.zero, Vector2.zero);
+            }
             return (wallet, energyBar, progressBar);
+        }
+
+        private static GameObject CreateLevelPreview(Transform home, Component controller, ScriptableObject theme)
+        {
+            var card = Node("LevelPreviewCard", home);
+            Rect(card, new Vector2(.05f,.35f), new Vector2(.95f,.66f), Vector2.zero, Vector2.zero);
+            Add(card, "UnityEngine.UI.Image");
+            BindTheme(card, theme, true);
+            var view = Add(card, "BaseUnity.Demo.LevelPreviewCard");
+            Set(controller, "preview", view);
+            var title = Label("Level", card.transform, 0, theme);
+            Position(title, .76f, .22f);
+            Set(view, "title", title);
+            var details = Label("Targets", card.transform, 0, theme);
+            Position(details, .53f, .22f);
+            Set(view, "details", details);
+            var wait = Label("Ready", card.transform, 0, theme);
+            Position(wait, .33f, .2f);
+            Set(view, "waitLabel", wait);
+            var play = Button("Play", card.transform, 0, theme, view, "Play");
+            var refill = Button("Refill", card.transform, 0, theme, view, "Refill");
+            Rect(play.gameObject, new Vector2(.05f,.03f), new Vector2(.47f,.31f), Vector2.zero, Vector2.zero);
+            Rect(refill.gameObject, new Vector2(.53f,.03f), new Vector2(.95f,.31f), Vector2.zero, Vector2.zero);
+            Set(view, "playButton", play);
+            Set(view, "refillButton", refill);
+            Set(view, "refillLabel", Components(refill, "UnityEngine.UI.Text").Single());
+            return card;
         }
 
         /// <summary>Score/time labels, target board and tap target, controller-driven result buttons. Returns the tap target.</summary>
@@ -262,13 +294,34 @@ namespace BaseUnity.Modularity
             foreach (var button in Components(gameCanvas, "UnityEngine.UI.Button"))
             {
                 string method = button.name == "Next Level" ? "Next" : button.name == "Retry" ? "Retry" : button.name == "Home" ? "Home" : button.name == "Resume" ? "Resume" : null;
-                if (method != null) Rewire(button, controller, method);
+                if (method != null)
+                {
+                    var panel = button.GetComponentInParent(Need("BaseUnity.UI.UIPanel"), true);
+                    Rewire(button, Ensure(panel.gameObject, "BaseUnity.Demo.DemoPanelActions"), method);
+                }
             }
             var status = Label("", gameCanvas.transform, .94f, theme);
             Position(status, .94f, .05f);
             Set(controller, "statusLabel", status);
-            Set(controller, "winSummary", Label("", ((Component)Field(flowView, "win")).transform, .68f, theme));
-            Set(controller, "loseSummary", Label("", ((Component)Field(flowView, "lose")).transform, .68f, theme));
+            var win = ((Component)Field(flowView, "win")).transform;
+            var lose = ((Component)Field(flowView, "lose")).transform;
+            Set(controller, "winTitle", Get(win.Find("Win").gameObject, "UnityEngine.UI.Text"));
+            Set(controller, "nextLevelButton", Field(flowView, "nextButton"));
+            Set(controller, "nextCostLabel", Label("", win, .51f, theme));
+            Position((Component)Field(flowView, "nextButton"), .40f);
+            Position(Components(win, "UnityEngine.UI.Button").Single(c => c.name == "Retry"), .29f);
+            Position(Components(win, "UnityEngine.UI.Button").Single(c => c.name == "Home"), .18f);
+            Set(controller, "loseProgressLabel", Label("", lose, .55f, theme));
+            var winSummary = Label("", win, .65f, theme);
+            var loseSummary = Label("", lose, .65f, theme);
+            winSummary.name = "Win Rewards";
+            loseSummary.name = "Loss Rewards";
+            Set(winSummary, "resizeTextForBestFit", true);
+            Set(loseSummary, "resizeTextForBestFit", true);
+            Position(winSummary, .61f, .17f);
+            Position(loseSummary, .64f, .15f);
+            Set(controller, "winSummary", winSummary);
+            Set(controller, "loseSummary", loseSummary);
             var resultStatus = (Component)Field(flowView, "resultStatus");
             if (resultStatus) Position(resultStatus, .03f);
             return target;

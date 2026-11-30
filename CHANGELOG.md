@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.30.0
+
+- Generate a nested LevelPreviewCard prefab with level requirements, time until entry, Play and paid energy refill.
+- Show committed wallet, item and XP gains for the current run, targets hit on loss, next level energy cost and final-level replay or home actions.
+- Ship a Level Catalog editor with draggable rows, reward summaries, independent duplicates, Undo, duplicate ID diagnostics and confirmation before changing an existing save ID.
+- Source review only for this release.
+
 ## 0.29.0
 
 - Restore Purchases waits for the initial inventory fetch, then uses Unity IAP's restore-triggered fetch and waits for pending orders. Overlapping retries share the pending store operation.

@@ -34,6 +34,18 @@ namespace BaseUnity.Energy
         public long RemainingSeconds {
             get { long now=Now;var value=Project(store.Read,now);if(value.value>=Capacity)return 0;long wait=value.anchor>now?value.anchor-now:0;return wait>long.MaxValue-interval?long.MaxValue:wait+interval-(now>=value.anchor?(now-value.anchor)%interval:0); }
         }
+        public long SecondsUntil(int required)
+        {
+            if (required < 0 || required > Capacity) throw new ArgumentOutOfRangeException(nameof(required));
+            long now = Now;
+            var snapshot = Project(store.Read, now);
+            int missing = required - snapshot.value;
+            if (missing <= 0) return 0;
+            long duration = (long)missing * interval;
+            if (snapshot.anchor <= now) return Math.Max(0, duration - (now - snapshot.anchor));
+            long delay = snapshot.anchor - now;
+            return delay > long.MaxValue - duration ? long.MaxValue : delay + duration;
+        }
         private void Write(EconomyTransaction tx,Snapshot value) { tx.Write(prefix+"initialized",1);tx.Write(prefix+"value",value.value);tx.Write(prefix+"anchor",value.anchor); }
         public bool ConsumeInto(EconomyTransaction tx,int amount)
         {

@@ -510,6 +510,12 @@ Theo yêu cầu mới, đợt này **chỉ cập nhật code**: không chạy Un
 Các số kiểm chứng v0.23–v0.26 ở trên là lịch sử, không phải kết quả của v0.27.
 Bộ demo/generator và luồng update cần được compile/chạy thử khi bạn chủ động quay lại bước kiểm thử.
 
+## Home, kết quả và công cụ sửa màn (v0.30)
+
+Trong **Tools > BaseUnity > Edit Level Catalog**, chọn asset để chỉnh các màn theo bảng. Kéo tay nắm bên trái để sắp xếp, chọn một dòng để sửa hai danh sách thưởng hoặc nhân bản. Bản sao có ID mới và `legacyLevel = 0`. Công cụ hỏi lại trước khi đổi bất kỳ ID cũ nào vì asset không lưu thông tin phiên bản nào đã phát hành.
+
+Để lấy giao diện mới, cập nhật Module Manager và các package từ repository, rồi chạy **Tools > BaseUnity > Create Complete Playable Demo** vào một thư mục mới. Home dùng prefab con `LevelPreviewCard.prefab`. Đồng hồ đếm đến khi đủ toàn bộ chi phí vào màn. Nút nạp dùng giá coin trong `PlayableDemoConfig`. Popup Win/Lose dùng các giao dịch đã lưu của lượt chơi để hiện thưởng. Khi hoàn thành màn cuối, người chơi có thể chơi lại hoặc về Home.
+
 ## Level Catalog (v0.29)
 
 Chọn **level-catalog** trong Module Manager để dùng cùng GameFlow Economy. Preset **Complete Playable Demo** cài module này và trình tạo demo gắn sẵn `LevelCatalog.asset` với 10 màn. Với demo đã tạo từ trước, thêm **LevelCatalogModule** lên cùng bootstrap và gán một asset từ **Create > BaseUnity > Modules > Level Catalog**.

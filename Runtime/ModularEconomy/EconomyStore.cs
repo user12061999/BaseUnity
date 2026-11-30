@@ -16,6 +16,23 @@ namespace BaseUnity.EconomyModules
         public List<string> recentReceipts = new List<string>();
     }
 
+    public readonly struct EconomyCommit
+    {
+        public readonly string Receipt;
+        private readonly Dictionary<string, long> before, after;
+        internal EconomyCommit(string receipt, Dictionary<string, long> before, Dictionary<string, long> after)
+        { Receipt = receipt; this.before = before; this.after = after; }
+
+        public IEnumerable<KeyValuePair<string, long>> Gains()
+        {
+            foreach (var entry in after)
+            {
+                before.TryGetValue(entry.Key, out long old);
+                if (entry.Value > old) yield return new KeyValuePair<string,long>(entry.Key, entry.Value - old);
+            }
+        }
+    }
+
     public enum TransactionResult { Success, Duplicate, Rejected }
     public enum RewardKind { Currency, Item }
 
@@ -111,6 +128,7 @@ namespace BaseUnity.EconomyModules
         private bool busy, disposed;
 
         public event Action Changed;
+        public event Action<EconomyCommit> Committed;
         public event Action<Exception> ObserverError;
         public int RecentReceiptCapacity { get; }
         public int PermanentReceiptCount => permanent.Count;
@@ -196,6 +214,7 @@ namespace BaseUnity.EconomyModules
             if (busy) return TransactionResult.Rejected;
             if (HasReceipt(receipt)) return TransactionResult.Duplicate;
 
+            var previous = values;
             busy = true;
             try
             {
@@ -222,6 +241,13 @@ namespace BaseUnity.EconomyModules
             }
             finally { busy = false; }
 
+            if (Committed != null)
+            {
+                var commit = new EconomyCommit(receipt, previous, values);
+                foreach (Action<EconomyCommit> observer in Committed.GetInvocationList())
+                    try { observer(commit); }
+                    catch (Exception error) { try { ObserverError?.Invoke(error); } catch { } }
+            }
             if (Changed != null)
                 foreach (Action observer in Changed.GetInvocationList())
                     try { observer(); }
@@ -236,6 +262,6 @@ namespace BaseUnity.EconomyModules
             recentReceipts = recent.ToList()
         };
 
-        public void Dispose() { disposed = true; Changed = null; ObserverError = null; }
+        public void Dispose() { disposed = true; Changed = null; Committed = null; ObserverError = null; }
     }
 }

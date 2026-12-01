@@ -132,7 +132,7 @@ namespace BaseUnity.Modularity
             var (wallet, energyBar, progressBar) = LayoutHome(home, theme);
             var preview = CreateLevelPreview(home.transform, controller, theme);
             CreateLevelSelect(economyCanvas.transform, controller, theme, output);
-            var target = LayoutIngame(flowView, gameCanvas, controller, theme);
+            var target = LayoutIngame(flowView, gameCanvas, controller, theme, output);
             CreateSessionPanels(preview.transform, (Component)Field(flowView, "ingame"), controller, theme, output);
 
             // 6. Save prefabs, scenes and build settings.
@@ -373,24 +373,55 @@ namespace BaseUnity.Modularity
             }
         }
 
-        /// <summary>Score/time labels, target board and tap target, controller-driven result buttons. Returns the tap target.</summary>
-        private static GameObject LayoutIngame(Component flowView, GameObject gameCanvas, Component controller, ScriptableObject theme)
+        private static void CreateGameplayHUD(Component flowView, Component ingame, Component controller, ScriptableObject theme, string output)
+        {
+            var root = Node("GameplayHUD", ingame.transform);
+            Full(root);
+            var hud = Add(root, "BaseUnity.Demo.GameplayHUD");
+            var level = (Component)Field(flowView, "levelLabel");
+            level.transform.SetParent(root.transform, false);
+            Position(level, .87f, .07f);
+            Set(hud, "levelLabel", level);
+            Set(hud, "progressLabel", Label("Targets", root.transform, .77f, theme));
+            Set(hud, "timerLabel", Label("Time", root.transform, .66f, theme));
+
+            var pause = Components(ingame, "UnityEngine.UI.Button").Single(button => button.name == "Pause");
+            pause.transform.SetParent(root.transform, false);
+            Position(pause, .05f);
+            Rewire(pause, hud, "Pause");
+            var overlay = Node("Resume countdown", root.transform);
+            Full(overlay);
+            Set(Add(overlay, "UnityEngine.UI.Image"), "color", new Color(0, 0, 0, .28f));
+            pause.transform.SetAsLastSibling();
+            var countdown = Label("3", overlay.transform, .45f, theme);
+            Position(countdown, .35f, .22f);
+            Set(countdown, "resizeTextForBestFit", true);
+            Set(countdown, "resizeTextMaxSize", 120);
+            Set(hud, "countdownLabel", countdown);
+            Set(hud, "countdownPanel", overlay);
+            overlay.SetActive(false);
+            Set(controller, "hud", hud);
+            PrefabUtility.SaveAsPrefabAssetAndConnect(root, output + "/GameplayHUD.prefab", InteractionMode.AutomatedAction);
+        }
+
+        /// <summary>Builds the target board, gameplay HUD and result screens. Returns the tap target.</summary>
+        private static GameObject LayoutIngame(Component flowView, GameObject gameCanvas, Component controller, ScriptableObject theme, string output)
         {
             var ingame = (Component)Field(flowView, "ingame");
             foreach (var button in Components(ingame, "UnityEngine.UI.Button"))
             {
                 if (button.name == "Demo Win" || button.name == "Demo Lose") UnityEngine.Object.DestroyImmediate(button.gameObject);
-                else if (button.name == "Pause") Position(button, .06f, .07f);
             }
-            Position((Component)Field(flowView, "levelLabel"), .88f, .06f);
-            Set(controller, "scoreLabel", Label("Targets", ingame.transform, .71f, theme));
-            Set(controller, "timeLabel", Label("Time", ingame.transform, .63f, theme));
+            var heading = ingame.transform.Find("Ingame");
+            if (heading) UnityEngine.Object.DestroyImmediate(heading.gameObject);
 
             var board = Node("TargetBoard", ingame.transform);
             Rect(board, new Vector2(.08f, .14f), new Vector2(.92f, .6f), Vector2.zero, Vector2.zero);
             Add(board, "UnityEngine.UI.Image");
             BindTheme(board, theme, true);
-            Set(controller, "board", board.transform);
+            var gameplay = Add(board, "BaseUnity.Demo.TapTargetGameplay");
+            Set(gameplay, "board", board.transform);
+            Set(controller, "gameplay", gameplay);
 
             var target = Node("TapTarget", board.transform);
             var targetView = Add(target, "BaseUnity.Demo.TapTargetView");
@@ -406,7 +437,8 @@ namespace BaseUnity.Modularity
             targetRect.anchoredPosition = Vector2.zero;
             var tap = Label("Tap", target.transform, 0, theme);
             Full(tap.gameObject);
-            Set(controller, "target", targetRect);
+            Set(gameplay, "target", targetRect);
+            CreateGameplayHUD(flowView, ingame, controller, theme, output);
 
             // Result/pause buttons go through the controller so it can charge energy and restore state.
             foreach (var button in Components(gameCanvas, "UnityEngine.UI.Button"))

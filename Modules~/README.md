@@ -510,6 +510,16 @@ Theo yêu cầu mới, đợt này **chỉ cập nhật code**: không chạy Un
 Các số kiểm chứng v0.23–v0.26 ở trên là lịch sử, không phải kết quả của v0.27.
 Bộ demo/generator và luồng update cần được compile/chạy thử khi bạn chủ động quay lại bước kiểm thử.
 
+## Gameplay thay thế, HUD dọc và đếm ngược (v0.34)
+
+Cập nhật Module Manager và các package của **Complete Playable Demo**, rồi chọn **Tools > BaseUnity > Create Complete Playable Demo** vào thư mục mới. Chỉnh bố cục màn dọc trong `GameplayHUD.prefab`. `warningSeconds` và `warningColor` điều khiển cảnh báo sắp hết giờ. Bật `unlimitedTime` trong `PlayableDemoConfig` để ẩn đồng hồ và bỏ điều kiện thua do hết giờ từ lượt mới. Kỷ lục vẫn tính theo thời gian chơi thực tế.
+
+Để thay trò chạm mục tiêu, tạo component kế thừa `DemoGameplay`, đặt trên đối tượng gameplay trong Ingame, gán vào trường **Gameplay** của `PlayableDemoController` và thay bảng mục tiêu mẫu bằng đối tượng mới. Component đọc `Level`, `Progress`, `Goal` và chỉ nhận input hoặc cập nhật mô phỏng khi `CanInteract` là true. Gọi `ReportProgress(value)` sau khi cập nhật trạng thái của một thao tác. Đạt `Goal` sẽ thắng. Gọi `ReportLoss()` khi gặp điều kiện thua riêng. Controller xử lý Pause, thời gian, năng lượng, lưu lượt và gửi kết quả tới hệ thống thưởng.
+
+Nếu trò chơi cần lưu thêm trạng thái, override `WriteCheckpoint(write)` và `OnBegin(read)`. Ghi các số nguyên không âm theo khóa riêng. Khi bắt đầu lượt mới, `read` là null. Khi khôi phục, khóa chưa từng lưu trả về 0. Mẫu `TapTargetGameplay` lưu vị trí tương đối của mục tiêu trong cùng giao dịch với số lần chạm trúng.
+
+Sau **Tiếp tục** ở Pause hoặc **Chơi tiếp** tại Home, HUD đếm **3–2–1** trước khi nhận input và chạy lại đồng hồ. Lượt đã lưu từ v0.33 giữ điểm, chi phí đã trả và thời gian còn lại. Vị trí mục tiêu của lượt cũ được chọn một lần khi khôi phục vì v0.33 chưa ghi tọa độ. Có thể dùng **Demo Profile > Interrupted Run** để xem luồng này.
+
 ## Thẻ lượt dở, kết quả và trạng thái mẫu (v0.33)
 
 Cập nhật Module Manager cùng các package của **Complete Playable Demo**, rồi tạo demo trong thư mục mới bằng **Tools > BaseUnity > Create Complete Playable Demo**. Trong `LevelPreviewCard.prefab`, phần `InterruptedRun` hiển thị lượt đang lưu. Bạn có thể vào Shop, nhận thưởng nhiệm vụ và quay lại Home để chơi tiếp. **Bỏ lượt** mở hai lựa chọn **Giữ lượt** và **Xác nhận bỏ lượt**.

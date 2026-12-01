@@ -13,9 +13,12 @@ namespace BaseUnity.Demo
         public void Continue() => GetComponentInParent<PlayableDemoController>()?.Continue();
 
         public void Show(int level, int count, int targets, float seconds, int energy, long wait, long price, bool canRefill)
+            => Show(level, count, targets, seconds, energy, wait, price, canRefill, true);
+
+        public void Show(int level, int count, int targets, float seconds, int energy, long wait, long price, bool canRefill, bool timed)
         {
             if (title) title.text = $"Level {level} / {count}";
-            if (details) details.text = $"{targets} targets · {seconds:0.##}s · {energy} energy";
+            if (details) details.text = timed ? $"{targets} targets · {seconds:0.##}s · {energy} energy" : $"{targets} targets · {energy} energy";
             if (waitLabel) waitLabel.text = wait > 0 ? $"Ready in {wait / 60}:{wait % 60:00}" : "";
             if (playButton) playButton.interactable = wait == 0;
             if (refillButton) refillButton.interactable = canRefill;

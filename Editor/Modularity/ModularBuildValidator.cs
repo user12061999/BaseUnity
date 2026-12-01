@@ -317,8 +317,13 @@ namespace BaseUnity.Modularity
             var config = Get(c, "config") as UnityEngine.Object;
             if (!config) ctx.add(true, "Assign PlayableDemoConfig", c);
             else ValidateConfig(config, "Validate", c, ctx.add);
-            foreach (string field in new[] { "board", "target", "scoreLabel", "timeLabel" })
-                if (!Assigned(Get(c, field))) ctx.add(true, "Demo missing reference: " + field, c);
+            var gameplay = Get(c, "gameplay") as Component;
+            if (!gameplay || Kind(gameplay, "BaseUnity.Demo.TapTargetGameplay"))
+                foreach (string field in new[] { "board", "target" })
+                    if (!Assigned(Get(gameplay ? gameplay : c, field))) ctx.add(true, "Tap gameplay missing " + field, c);
+            var hud = Get(c, "hud") as Component;
+            foreach (string field in hud ? new[] { "levelLabel", "progressLabel", "timerLabel", "countdownLabel" } : new[] { "scoreLabel", "timeLabel" })
+                if (!Assigned(Get(hud ? hud : c, field))) ctx.add(true, "Gameplay HUD missing " + field, c);
             foreach (string dependency in new[] { "BaseUnity.Energy.EnergyModule", "BaseUnity.Progression.PlayerProgressionModule", "BaseUnity.ProgressionEvents.ProgressionEventsModule", "BaseUnity.FlowEconomy.FlowEconomyModule" })
                 ctx.Require(c, dependency);
             var energyModule = ctx.components.FirstOrDefault(x => x.gameObject == c.gameObject && x.GetType().FullName == "BaseUnity.Energy.EnergyModule");

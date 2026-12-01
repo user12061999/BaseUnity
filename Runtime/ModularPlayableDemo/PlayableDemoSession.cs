@@ -45,6 +45,11 @@ namespace BaseUnity.Demo
 
         private void WriteProgress(EconomyTransaction tx)
         {
+            tx.Write(SessionPrefix + "timer_mode", timed ? 1 : 2);
+            tx.Write(SessionPrefix + "failed", gameplay.Failed ? 1 : 0);
+            const string gamePrefix = SessionPrefix + "game:";
+            foreach (string key in tx.Keys(gamePrefix)) tx.Delete(key);
+            gameplay.WriteCheckpoint((key, value) => tx.Write(gamePrefix + key, value));
             tx.Write(SessionPrefix + "score", score);
             tx.Write(SessionPrefix + "goal", goal);
             tx.Write(SessionPrefix + "remaining_ms", (long)Math.Ceiling(remaining * 1000.0));
@@ -61,11 +66,14 @@ namespace BaseUnity.Demo
 
         private void RestoreProgress()
         {
-            paid = true;
-            score = (int)store.Read(SessionPrefix + "score");
+            timed = store.Read(SessionPrefix + "timer_mode") != 2;
             goal = (int)store.Read(SessionPrefix + "goal");
             remaining = store.Read(SessionPrefix + "remaining_ms") / 1000f;
             elapsedSeconds = store.Read(SessionPrefix + "elapsed_ms") / 1000.0;
+            gameplay.Begin(this, flow.Level, goal, (int)store.Read(SessionPrefix + "score"), store.Read(SessionPrefix + "failed") != 0,
+                key => store.Read(SessionPrefix + "game:" + key));
+            paid = true;
+            dirty = true;
         }
 
         private bool SaveChange(string action, Func<EconomyTransaction, bool> change)
@@ -118,6 +126,8 @@ namespace BaseUnity.Demo
             if (recoverySummary)
                 recoverySummary.text = confirming ? "Discard this run? Spent energy will not be returned." :
                     level == 0 ? "Saved level unavailable" :
+                    store.Read(SessionPrefix + "timer_mode") == 2 ?
+                    $"Level {level} · {store.Read(SessionPrefix + "score")} / {store.Read(SessionPrefix + "goal")} targets" :
                     $"Level {level} · {store.Read(SessionPrefix + "score")} / {store.Read(SessionPrefix + "goal")} targets · {Math.Ceiling(store.Read(SessionPrefix + "remaining_ms") / 1000.0)}s";
         }
 
@@ -177,7 +187,7 @@ namespace BaseUnity.Demo
                     throw new InvalidOperationException("Could not start the preview run.");
                 elapsedSeconds = level.seconds * .4;
                 remaining = level.seconds - (float)elapsedSeconds;
-                score = final ? goal : goal / 2;
+                gameplay.SetPreviewProgress(final ? goal : goal / 2);
                 dirty = true;
                 if (!Checkpoint()) throw new InvalidOperationException("Could not save the preview run.");
                 if (final) FinishRun();

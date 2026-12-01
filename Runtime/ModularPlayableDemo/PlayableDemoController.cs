@@ -15,7 +15,10 @@ namespace BaseUnity.Demo
     public sealed partial class PlayableDemoController : MonoBehaviour
     {
         public PlayableDemoConfig config;
-        public RectTransform board,target;
+        public DemoGameplay gameplay;
+        public GameplayHUD hud;
+        // References on demos generated before 0.34.
+        [HideInInspector] public RectTransform board,target;
         public Text scoreLabel,timeLabel,statusLabel,winSummary,loseSummary;
         public Button refillButton;
         public LevelPreviewCard preview;
@@ -38,7 +41,15 @@ namespace BaseUnity.Demo
 
         private bool ready,busy,paid;
         private string activeRun;
-        private int score,goal,cost,firstTarget,step,refillAmount;
+        private int goal,cost,firstTarget,step,refillAmount;
+        private int score => gameplay ? gameplay.Progress : 0;
+        private bool timed;
+        private float countdown;
+        private int countdownStartFrame;
+        private GamePhase previousPhase;
+        private bool RunEnded => gameplay.Failed || score >= goal || (timed && remaining <= 0);
+        internal bool AcceptsGameplayInput => ready && isActiveAndEnabled && paid && flow.CanPlay &&
+            !waitingForTutorial && countdown <= 0 && !RunEnded;
         private float remaining,seconds,nextRefresh;
         private long refillPrice;
         private void OnEnable() { Bind(); }
@@ -46,7 +57,17 @@ namespace BaseUnity.Demo
         {
             if(ready)return;var root=ModuleBootstrap.Instance;if(!root||!root.IsReady)return;
             try {
-                if(!config||!board||!target)throw new InvalidOperationException("Assign demo config, board and target");config.Validate();
+                if (!config) throw new InvalidOperationException("Assign the demo config.");
+                config.Validate();
+                if (!gameplay && board && target)
+                {
+                    var tap = board.GetComponent<TapTargetGameplay>() ?? board.gameObject.AddComponent<TapTargetGameplay>();
+                    tap.board = board;
+                    tap.target = target;
+                    gameplay = tap;
+                }
+                if (!gameplay) throw new InvalidOperationException("Assign the gameplay component.");
+                gameplay.ValidateSetup();
                 flow=root.Services.Get<GameFlowService>();store=root.Services.Get<EconomyStore>();energy=root.Services.Get<EnergyService>();
                 cost=config.energyPerRun;firstTarget=config.firstTargetCount;step=config.additionalTargetsPerLevel;seconds=config.roundSeconds;refillAmount=config.refillAmount;refillPrice=config.refillCoinPrice;
                 root.Services.TryGet(out catalog);
@@ -84,41 +105,67 @@ namespace BaseUnity.Demo
 #endif
             if (flow.CanPlay && paid && !waitingForTutorial)
             {
-                if (score < goal && remaining > 0)
+                if (countdown > 0)
                 {
-                    elapsedSeconds += UnityEngine.Time.deltaTime;
-                    remaining = Math.Max(0, remaining - UnityEngine.Time.deltaTime);
-                    dirty = true;
-                    if (timeLabel) timeLabel.text = "Time: " + Math.Ceiling(remaining) + "s";
+                    if (UnityEngine.Time.frameCount != countdownStartFrame)
+                        countdown = Mathf.Max(0, countdown - UnityEngine.Time.unscaledDeltaTime);
+                    DrawCountdown();
                 }
-                if (score >= goal || remaining <= 0) FinishRun();
-                else if (UnityEngine.Time.unscaledTime >= nextCheckpoint && !Checkpoint()) flow.Pause();
+                else
+                {
+                    if (!RunEnded)
+                    {
+                        elapsedSeconds += UnityEngine.Time.deltaTime;
+                        if (timed) remaining = Mathf.Max(0, remaining - UnityEngine.Time.deltaTime);
+                        dirty = true;
+                        DrawClock();
+                    }
+                    if (RunEnded) FinishRun();
+                    else if (UnityEngine.Time.unscaledTime >= nextCheckpoint && !Checkpoint()) flow.Pause();
+                }
             }
             if(UnityEngine.Time.unscaledTime>=nextRefresh) { nextRefresh=UnityEngine.Time.unscaledTime+.5f;Refresh(); }
         }
         private void FlowChanged()
         {
+            bool resumed = previousPhase == GamePhase.Paused && flow.CanPlay;
+            previousPhase = flow.Phase;
+            if (!flow.CanPlay) countdown = 0;
             if (flow.Phase == GamePhase.Home) { activeRun = null; paid = false; dirty = false; }
             if (flow.Phase == GamePhase.Playing) previewLevel = 0;
             if(flow.Phase==GamePhase.Playing||flow.Phase==GamePhase.Paused) {
                 if(activeRun!=flow.RunId) {
-                    activeRun=flow.RunId;score=0;paid=false;
+                    activeRun=flow.RunId;paid=false;
                     elapsedSeconds = 0;
                     resultReward = null;
                     rewardTotals.Clear();
                     var level = catalog ? catalog.levels[flow.Level - 1] : null;
                     previousBest = levels && level != null ? levels.BestMilliseconds(level.id) : 0;
+                    timed = !config.unlimitedTime;
                     remaining = level?.seconds ?? seconds;
                     goal = level?.targets ?? (int)Math.Min(10000,(long)firstTarget+(long)(flow.Level-1)*step);
                     cost = level?.energyCost ?? config.energyPerRun;
                     dirty = false;
                     nextCheckpoint = UnityEngine.Time.unscaledTime + 5f;
-                    if (recoveryPanel && store.Read(RunPrefix + activeRun) != 0) RestoreProgress();
-                    if (timeLabel) timeLabel.text = "Time: " + Math.Ceiling(remaining) + "s";
+                    if (recoveryPanel && store.Read(RunPrefix + activeRun) != 0)
+                    {
+                        RestoreProgress();
+                        resumed = flow.CanPlay;
+                    }
+                    else gameplay.Begin(this, flow.Level, goal, 0, false, null);
                     if(statusLabel)statusLabel.text="";
                 }
-                if(flow.Phase==GamePhase.Playing) { if(!paid&&!PayEntry()) { flow.Pause();return; }MoveTarget(); }
+                if (flow.CanPlay)
+                {
+                    if (!paid && !PayEntry()) { flow.Pause(); return; }
+                    if (resumed && !RunEnded)
+                    {
+                        countdown = 3;
+                        countdownStartFrame = UnityEngine.Time.frameCount;
+                    }
+                }
                 else Checkpoint();
+                DrawClock();
             }
             Refresh();
         }
@@ -139,7 +186,8 @@ namespace BaseUnity.Demo
         {
             if(!ready)return;
             RefreshSessionUI();
-            if(scoreLabel)scoreLabel.text="Targets: "+score+" / "+Math.Max(1,goal);
+            if (hud) hud.ShowProgress(flow.Level, flow.LevelCount, score, Math.Max(1, goal));
+            DrawCountdown();
             if(refillButton) {
                 refillButton.interactable=flow.Phase==GamePhase.Home&&energy.Current<energy.Capacity&&store.Balance("coin")>=refillPrice;
                 var label=refillButton.GetComponentInChildren<Text>();if(label)label.text="Refill "+refillPrice+" coin";
@@ -165,7 +213,7 @@ namespace BaseUnity.Demo
                     preview.continueButton.interactable = energy.Current >= continueCost;
                 }
                 preview.Show(number, flow.LevelCount, targets, level?.seconds ?? seconds, required,
-                    energy.SecondsUntil(required), refillPrice, energy.Current < energy.Capacity && store.Balance("coin") >= refillPrice);
+                    energy.SecondsUntil(required), refillPrice, energy.Current < energy.Capacity && store.Balance("coin") >= refillPrice, !config.unlimitedTime);
             }
             if (flow.Phase == GamePhase.Won || flow.Phase == GamePhase.Lost) RefreshResult();
         }
@@ -221,26 +269,39 @@ namespace BaseUnity.Demo
                 if (loseRetryButton) loseRetryButton.interactable = flow.CanLeaveResult && energy.Current >= cost;
             }
         }
-        private void MoveTarget()
+        private void DrawClock()
         {
-            if(!board||!target)return;
-            float x=Math.Max(0,(board.rect.width-target.rect.width)*.5f-12),y=Math.Max(0,(board.rect.height-target.rect.height)*.5f-12);
-            target.anchoredPosition=new Vector2(UnityEngine.Random.Range(-x,x),UnityEngine.Random.Range(-y,y));
+            if (hud) hud.ShowClock(timed, remaining);
+            else if (timeLabel)
+            {
+                timeLabel.gameObject.SetActive(timed);
+                if (timed) timeLabel.text = $"Time: {Math.Ceiling(remaining)}s";
+            }
         }
-        public void HitTarget()
+
+        private void DrawCountdown()
         {
-            if (!ready || !paid || !flow.CanPlay || waitingForTutorial || score >= goal || remaining <= 0) return;
-            score++;
+            int digit = waitingForTutorial ? 0 : Mathf.CeilToInt(countdown);
+            if (hud) hud.ShowCountdown(digit);
+            else if (scoreLabel) scoreLabel.text = digit > 0 ? digit.ToString() : $"Targets: {score} / {Math.Max(1, goal)}";
+        }
+
+        // UnityEvents from earlier generated targets can still call this entry point.
+        public void HitTarget() { if (gameplay is TapTargetGameplay tap) tap.Hit(); }
+        public void Pause() { if (ready && flow.CanPlay) flow.Pause(); }
+
+        internal void GameplayChanged()
+        {
             dirty = true;
-            if (score >= goal) FinishRun();
-            else if (Checkpoint()) { MoveTarget(); Refresh(); }
+            if (RunEnded) FinishRun();
+            else if (Checkpoint()) Refresh();
             else flow.Pause();
         }
 
         private void FinishRun()
         {
             if (!Checkpoint()) { flow.Pause(); return; }
-            if (score >= goal) flow.Win(ElapsedMilliseconds);
+            if (!gameplay.Failed && score >= goal) flow.Win(ElapsedMilliseconds);
             else flow.Lose();
         }
         private async void StartRun(Func<Task<bool>> command, int level)

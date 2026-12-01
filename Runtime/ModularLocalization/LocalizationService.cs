@@ -77,6 +77,8 @@ namespace BaseUnity.Localization
                 "Targets remaining: {0}|Còn thiếu {0} mục tiêu", "Retry · {0} energy|Chơi lại · {0} năng lượng",
                 "Saved level unavailable|Màn đã lưu không còn trong danh mục",
                 "Level {0} · {1} / {2} targets · {3}s|Màn {0} · {1} / {2} mục tiêu · {3} giây",
+                "Level {0} · {1} / {2} targets|Màn {0} · {1} / {2} mục tiêu",
+                "{0} targets · {1} energy|{0} mục tiêu · {1} năng lượng",
                 "Choose level|Chọn màn", "Continue|Tiếp tục", "Continue · Level {0}|Tiếp tục · Màn {0}",
                 "Level {0}|Màn {0}", "Locked|Chưa mở", "Unlocked|Đã mở", "Completed|Đã thắng",
                 "Best: {0}s|Kỷ lục: {0} giây", "Previous|Trước", "Next|Sau",

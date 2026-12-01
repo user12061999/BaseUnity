@@ -1139,6 +1139,9 @@
       ],
       "engineDependencies": [],
       "files": [
+        "Runtime/ModularPlayableDemo/DemoGameplay.cs",
+        "Runtime/ModularPlayableDemo/TapTargetGameplay.cs",
+        "Runtime/ModularPlayableDemo/GameplayHUD.cs",
         "Runtime/ModularPlayableDemo/PlayableDemoConfig.cs",
         "Runtime/ModularPlayableDemo/PlayableDemoController.cs",
         "Runtime/ModularPlayableDemo/PlayableDemoSession.cs",

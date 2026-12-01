@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.34.0
+
+- Extract the tap objective into a replaceable gameplay component with progress, failure and checkpoint hooks.
+- Generate an editable portrait GameplayHUD prefab with level, progress, timer warning and Pause. Add an untimed mode.
+- Hold input and active play time during a 3–2–1 countdown after Pause or Home recovery. Remember the target position relative to the board in the paid-run checkpoint.
+- Source review only.
+
 ## 0.33.0
 
 - Show unfinished runs inside the Home level card. Keep Shop and Quests accessible and require confirmation before discarding a paid run.

@@ -7,6 +7,7 @@ namespace BaseUnity.Demo
     {
         [Min(1)] public int firstTargetCount=5;
         [Min(0)] public int additionalTargetsPerLevel=1;
+        public bool unlimitedTime;
         [Range(1,3600)] public float roundSeconds=30;
         [Min(1)] public int energyPerRun=1;
         [Min(1)] public int refillAmount=5;

@@ -12,7 +12,7 @@ using UnityEngine.UI;
 namespace BaseUnity.Demo
 {
     /// <summary>Optional sample only: tap targets before the timer expires. Uses the same services as the Home popups.</summary>
-    public sealed class PlayableDemoController : MonoBehaviour
+    public sealed partial class PlayableDemoController : MonoBehaviour
     {
         public PlayableDemoConfig config;
         public RectTransform board,target;
@@ -47,6 +47,7 @@ namespace BaseUnity.Demo
                 cost=config.energyPerRun;firstTarget=config.firstTargetCount;step=config.additionalTargetsPerLevel;seconds=config.roundSeconds;refillAmount=config.refillAmount;refillPrice=config.refillCoinPrice;
                 root.Services.TryGet(out catalog);
                 root.Services.TryGet(out levels);
+                if (recoveryPanel) bridge = root.Services.Get<BaseUnity.FlowEconomy.FlowEconomyBridge>();
                 if (catalog ? catalog.levels.Any(level => level.energyCost > energy.Capacity) : cost > energy.Capacity)
                     throw new InvalidOperationException("Run energy cost exceeds capacity");
                 if (!catalog && (flow.Phase==GamePhase.Bootstrap||flow.Phase==GamePhase.Home)) {
@@ -54,23 +55,42 @@ namespace BaseUnity.Demo
                     int level=(int)Math.Min(flow.LevelCount,Math.Max(store.Read("demo:level"),highest>=flow.LevelCount?flow.LevelCount:highest+1));
                     flow.RestoreLevel(Math.Max(1,level));
                 }
+                if (bridge != null)
+                {
+                    bridge.OutcomeCommitting -= OnOutcomeCommitting;
+                    bridge.OutcomeCommitting += OnOutcomeCommitting;
+                }
                 ready=true;flow.Changed+=FlowChanged;store.Changed+=Refresh;store.Committed+=RecordRewards;FlowChanged();
             } catch(Exception error) { if(statusLabel)statusLabel.text=error.Message;Debug.LogException(error,this);enabled=false; }
         }
-        private void OnDisable() { if(flow!=null)flow.Changed-=FlowChanged;if(store!=null) { store.Changed-=Refresh;store.Committed-=RecordRewards; }ready=false; }
+        private void OnDisable()
+        {
+            Checkpoint();
+            if (flow != null) flow.Changed -= FlowChanged;
+            if (store != null) { store.Changed -= Refresh; store.Committed -= RecordRewards; }
+            ready = false;
+        }
+        private void OnDestroy() { if (bridge != null) bridge.OutcomeCommitting -= OnOutcomeCommitting; }
         private void Update()
         {
             if(!ready) { Bind();return; }
-            if(flow.CanPlay&&paid) {
-                elapsedSeconds += UnityEngine.Time.deltaTime;
-                remaining=Math.Max(0,remaining-UnityEngine.Time.deltaTime);
-                if(timeLabel)timeLabel.text="Time: "+Math.Ceiling(remaining)+"s";
-                if(remaining<=0)flow.Lose();
+            if (flow.CanPlay && paid && !waitingForTutorial)
+            {
+                if (score < goal && remaining > 0)
+                {
+                    elapsedSeconds += UnityEngine.Time.deltaTime;
+                    remaining = Math.Max(0, remaining - UnityEngine.Time.deltaTime);
+                    dirty = true;
+                    if (timeLabel) timeLabel.text = "Time: " + Math.Ceiling(remaining) + "s";
+                }
+                if (score >= goal || remaining <= 0) FinishRun();
+                else if (UnityEngine.Time.unscaledTime >= nextCheckpoint && !Checkpoint()) flow.Pause();
             }
             if(UnityEngine.Time.unscaledTime>=nextRefresh) { nextRefresh=UnityEngine.Time.unscaledTime+.5f;Refresh(); }
         }
         private void FlowChanged()
         {
+            if (flow.Phase == GamePhase.Home) { activeRun = null; paid = false; dirty = false; }
             if (flow.Phase == GamePhase.Playing) previewLevel = 0;
             if(flow.Phase==GamePhase.Playing||flow.Phase==GamePhase.Paused) {
                 if(activeRun!=flow.RunId) {
@@ -82,16 +102,26 @@ namespace BaseUnity.Demo
                     remaining = level?.seconds ?? seconds;
                     goal = level?.targets ?? (int)Math.Min(10000,(long)firstTarget+(long)(flow.Level-1)*step);
                     cost = level?.energyCost ?? config.energyPerRun;
+                    dirty = false;
+                    nextCheckpoint = UnityEngine.Time.unscaledTime + 5f;
+                    if (recoveryPanel && store.Read(RunPrefix + activeRun) != 0) RestoreProgress();
+                    if (timeLabel) timeLabel.text = "Time: " + Math.Ceiling(remaining) + "s";
                     if(statusLabel)statusLabel.text="";
                 }
                 if(flow.Phase==GamePhase.Playing) { if(!paid&&!PayEntry()) { flow.Pause();return; }MoveTarget(); }
+                else Checkpoint();
             }
             Refresh();
         }
         private bool PayEntry()
         {
             try {
-                var result=store.Transact("demo.entry:"+activeRun,tx=> { if(cost > 0 && !energy.ConsumeInto(tx,cost))return false;tx.Write("demo:level",flow.Level);return true; },ReceiptRetention.Recent);
+                var result = store.Transact("demo.entry:" + activeRun, tx => {
+                    if (cost > 0 && !energy.ConsumeInto(tx, cost)) return false;
+                    tx.Write("demo:level", flow.Level);
+                    if (recoveryPanel) CreateSession(tx);
+                    return true;
+                }, ReceiptRetention.Recent);
                 if(result==TransactionResult.Rejected) { if(statusLabel)statusLabel.text="Not enough energy";return false; }
                 paid=true;return true;
             } catch(Exception error) { if(statusLabel)statusLabel.text="Could not save. Please retry.";Debug.LogException(error,this);return false; }
@@ -99,6 +129,7 @@ namespace BaseUnity.Demo
         private void Refresh()
         {
             if(!ready)return;
+            RefreshSessionUI();
             if(scoreLabel)scoreLabel.text="Targets: "+score+" / "+Math.Max(1,goal);
             if(refillButton) {
                 refillButton.interactable=flow.Phase==GamePhase.Home&&energy.Current<energy.Capacity&&store.Balance("coin")>=refillPrice;
@@ -178,15 +209,24 @@ namespace BaseUnity.Demo
         }
         public void HitTarget()
         {
-            if (!ready || !paid || !flow.CanPlay) return;
+            if (!ready || !paid || !flow.CanPlay || waitingForTutorial || score >= goal || remaining <= 0) return;
             score++;
-            Refresh();
+            dirty = true;
+            if (score >= goal) FinishRun();
+            else if (Checkpoint()) { MoveTarget(); Refresh(); }
+            else flow.Pause();
+        }
+
+        private void FinishRun()
+        {
+            if (!Checkpoint()) { flow.Pause(); return; }
             if (score >= goal) flow.Win(Math.Max(1L, (long)Math.Round(elapsedSeconds * 1000)));
-            else MoveTarget();
+            else flow.Lose();
         }
         private async void StartRun(Func<Task<bool>> command, int level)
         {
             if(!ready||busy)return;
+            if (flow.Phase == GamePhase.Home && recoveryPanel && SavedRun != null) return;
             if(!flow.CanLeaveResult) { if(statusLabel)statusLabel.text="Saving rewards... retrying";return; }
             int required = catalog ? catalog.levels[level - 1].energyCost : config.energyPerRun;
             if(energy.Current<required) { if(statusLabel)statusLabel.text="Not enough energy";return; }
@@ -221,7 +261,11 @@ namespace BaseUnity.Demo
         public void Retry() { if(ready)StartRun(flow.RetryAsync,flow.Level); }
         public void Next() { if(ready && flow.CanNext)StartRun(flow.NextAsync,flow.Level+1); }
         public void Resume() { if(ready&&flow.Phase==GamePhase.Paused&&(paid||PayEntry()))flow.Resume(); }
-        public async void Home() { if(ready&&!busy)try { await flow.HomeAsync(); }catch(Exception error) { Debug.LogException(error); } }
+        public async void Home()
+        {
+            if (!ready || busy || !Checkpoint()) return;
+            try { await flow.HomeAsync(); } catch(Exception error) { Debug.LogException(error); }
+        }
         public void BuyEnergy()
         {
             if(!ready||flow.Phase!=GamePhase.Home)return;

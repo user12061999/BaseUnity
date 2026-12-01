@@ -510,6 +510,16 @@ Theo yêu cầu mới, đợt này **chỉ cập nhật code**: không chạy Un
 Các số kiểm chứng v0.23–v0.26 ở trên là lịch sử, không phải kết quả của v0.27.
 Bộ demo/generator và luồng update cần được compile/chạy thử khi bạn chủ động quay lại bước kiểm thử.
 
+## Hướng dẫn lượt đầu, chơi tiếp và profile demo (v0.32)
+
+Cập nhật Module Manager và các package của bộ **Complete Playable Demo**. Chọn **Tools > BaseUnity > Create Complete Playable Demo** và tạo vào thư mục mới để nhận hai prefab có thể chỉnh theme, `FirstPlayTutorial.prefab` và `InterruptedRun.prefab`.
+
+Trong `PlayableDemoConfig`, đặt `tutorialEnabled`, nội dung `tutorialText` và ID ổn định `tutorialId`. Lượt đầu chờ **Đã hiểu** trước khi nhận thao tác chạm và đếm giờ. Đổi ID khi muốn hiện một hướng dẫn mới cho người chơi cũ.
+
+Khi mở lại game, Home hiển thị số mục tiêu và thời gian còn lại. **Chơi tiếp** dùng lại lượt đã trả năng lượng. **Bỏ lượt** xóa lượt đang lưu, không hoàn năng lượng và không phát thưởng. Demo lưu mỗi lần chạm trúng, khi tạm dừng và mỗi 5 giây chơi. Nếu hệ điều hành dừng tiến trình đột ngột, đồng hồ tiếp tục từ lần lưu thành công gần nhất. Thời gian đóng ứng dụng không trừ vào lượt.
+
+Để chỉnh dữ liệu mẫu, mở **Tools > BaseUnity > Demo Profile**, bật **Use developer profile** trước Play Mode, rồi vào Home từ Bootstrap. Có thể mở khóa và chọn màn, đặt năng lượng từ 0 đến sức chứa, hoặc hiện lại hướng dẫn ở lượt tới. Nếu đang có lượt lưu, xử lý lượt đó trước khi đổi màn. Profile này lưu riêng trong `BaseUnity_Editor/PlayableDemoDev`. Bỏ chọn trước lần Play kế tiếp để quay lại profile thường.
+
 ## Chọn màn và tiến độ theo ID (v0.31)
 
 Trong demo mới, **Chọn màn** mở `LevelSelectPopup.prefab` và dùng sáu ô `LevelTile.prefab` mỗi trang. Chọn một màn đã mở để xem chi phí và thưởng, bấm **Chơi** để vào màn đó hoặc **Tiếp tục** để vào màn chiến dịch đang lưu. Năng lượng được trừ sau khi vào scene. Kỷ lục tính theo thời gian gameplay của lượt thắng và bỏ qua thời gian tạm dừng.

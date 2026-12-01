@@ -6,6 +6,9 @@ namespace BaseUnity.Demo
     public sealed class DemoPanelActions : MonoBehaviour
     {
         private PlayableDemoController Controller => GetComponentInParent<PlayableDemoController>();
+        public void Acknowledge() => Controller?.AcknowledgeTutorial();
+        public void Recover() => Controller?.RecoverRun();
+        public void Discard() => Controller?.DiscardRun();
         public void Home() => Controller?.Home();
         public void Retry() => Controller?.Retry();
         public void Next() => Controller?.Next();

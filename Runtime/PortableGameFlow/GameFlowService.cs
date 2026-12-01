@@ -40,7 +40,7 @@ namespace BaseUnity.Flow
             foreach(Action observer in Changed.GetInvocationList())
                 try { observer(); } catch(Exception error) { try { ObserverError?.Invoke(error); } catch { } }
         }
-        private async Task<bool> Move(bool home, int level)
+        private async Task<bool> Move(bool home, int level, string restoredRun = null)
         {
             if(disposed || Phase==GamePhase.Loading)return false;
             if((Phase==GamePhase.Won||Phase==GamePhase.Lost)&&!CanLeaveResult)return false;
@@ -49,7 +49,7 @@ namespace BaseUnity.Flow
             try {
                 if(load!=null)await load(home);
                 if(disposed)return false;
-                Level=level;if(!home)RunId=Guid.NewGuid().ToString("N"); Phase=home?GamePhase.Home:GamePhase.Playing; Notify(); return true;
+                Level=level;if(!home)RunId=restoredRun ?? Guid.NewGuid().ToString("N"); Phase=home?GamePhase.Home:GamePhase.Playing; Notify(); return true;
             } catch { if(!disposed) { Level=oldLevel; Phase=previous; Notify(); } throw; }
         }
         /// <summary>Restore a saved selection before a run. Scene transitions and active runs are never modified.</summary>
@@ -69,6 +69,9 @@ namespace BaseUnity.Flow
         public Task<bool> PlayAsync() => PlayAsync(Level);
         public Task<bool> PlayAsync(int level) => Phase == GamePhase.Home && level >= 1 && level <= LevelCount
             ? Move(false, level) : Task.FromResult(false);
+        public Task<bool> ResumeRunAsync(int level, string runId)
+            => Phase == GamePhase.Home && level >= 1 && level <= LevelCount && Guid.TryParseExact(runId, "N", out _)
+                ? Move(false, level, runId) : Task.FromResult(false);
         public Task<bool> RetryAsync() => Phase==GamePhase.Won||Phase==GamePhase.Lost||Phase==GamePhase.Paused?Move(false,Level):Task.FromResult(false);
         public Task<bool> NextAsync() => CanNext?Move(false,Level+1):Task.FromResult(false);
         public bool Pause() => Set(GamePhase.Playing,GamePhase.Paused);

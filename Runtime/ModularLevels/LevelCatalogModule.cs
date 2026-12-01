@@ -92,6 +92,22 @@ namespace BaseUnity.Levels
             return flow.PlayAsync(number);
         }
 
+#if UNITY_EDITOR
+        public bool EditorUnlockAndSelect(int number)
+        {
+            if (flow.Phase != GamePhase.Home || number < 1 || number > catalog.levels.Length) return false;
+            int index = number - 1;
+            var result = store.Transact("levels.editor:" + Guid.NewGuid().ToString("N"), tx => {
+                tx.Write(Unlocked(catalog.levels[index].id), 1);
+                Select(tx, index);
+                return true;
+            }, ReceiptRetention.Recent);
+            if (result != TransactionResult.Success) return false;
+            RestoreHomeSelection();
+            return true;
+        }
+#endif
+
         private void InitializeProgress(int selected, bool numericSave, bool migrate, long best)
         {
             var levels = catalog.levels;

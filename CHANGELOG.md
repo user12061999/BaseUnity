@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.32.0
+
+- Add an editable first-play tutorial to the complete playable demo. Acknowledgement starts the clock and is saved per tutorial ID.
+- Restore or discard unfinished paid runs from Home. Save hits, remaining time and elapsed play time, and retire the checkpoint with the outcome reward.
+- Add an isolated Editor demo profile with controls for campaign selection, energy and tutorial acknowledgement.
+- Source review only.
+
 ## 0.31.0
 
 - Persist unlocked levels, wins and fastest timed wins by catalog ID. Commit first-win bonuses, records and unlocks with the outcome reward.

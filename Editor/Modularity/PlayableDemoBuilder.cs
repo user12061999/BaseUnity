@@ -82,6 +82,8 @@ namespace BaseUnity.Modularity
             PrefabUtility.UnpackPrefabInstance(root, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             root.name = "Complete Playable Demo";
             root.SetActive(false);
+            UnityEngine.Object.DestroyImmediate(Get(root, "BaseUnity.Save.SaveModule"));
+            Add(root, "BaseUnity.Demo.DemoSaveModule");
             var flow = Get(root, "BaseUnity.Flow.GameFlowModule");
             Set(flow, "homeScene", output + "/Home.unity");
             Set(flow, "ingameScene", output + "/Ingame.unity");
@@ -131,6 +133,7 @@ namespace BaseUnity.Modularity
             var preview = CreateLevelPreview(home.transform, controller, theme);
             CreateLevelSelect(economyCanvas.transform, controller, theme, output);
             var target = LayoutIngame(flowView, gameCanvas, controller, theme);
+            CreateSessionPanels(home, (Component)Field(flowView, "ingame"), controller, theme, output);
 
             // 6. Save prefabs, scenes and build settings.
             PrefabUtility.SaveAsPrefabAssetAndConnect(wallet.gameObject, output + "/WalletBar.prefab", InteractionMode.AutomatedAction);
@@ -318,6 +321,44 @@ namespace BaseUnity.Modularity
             Set(view, "pageLabel", page);
             Button("Close", popup.transform, .04f, theme, view, "Close");
             popup.SetActive(false);
+        }
+
+        private static void CreateSessionPanels(Component home, Component ingame, Component controller, ScriptableObject theme, string output)
+        {
+            GameObject Overlay(string name, Component parent)
+            {
+                var panel = Node(name, parent.transform);
+                Full(panel);
+                Add(panel, "UnityEngine.UI.Image");
+                BindTheme(panel, theme, true);
+                return panel;
+            }
+
+            var tutorial = Overlay("FirstPlayTutorial", ingame);
+            var tutorialActions = Add(tutorial, "BaseUnity.Demo.DemoPanelActions");
+            var body = Label("Tap the target before time runs out.", tutorial.transform, .52f, theme);
+            Position(body, .46f, .23f);
+            Set(body, "resizeTextForBestFit", true);
+            Button("Got it", tutorial.transform, .31f, theme, tutorialActions, "Acknowledge");
+            Set(controller, "tutorialPanel", tutorial);
+            Set(controller, "tutorialBody", body);
+
+            var recovery = Overlay("InterruptedRun", home);
+            var recoveryActions = Add(recovery, "BaseUnity.Demo.DemoPanelActions");
+            Label("Unfinished run", recovery.transform, .68f, theme);
+            var summary = Label("Run progress", recovery.transform, .55f, theme);
+            Set(summary, "resizeTextForBestFit", true);
+            var resume = Button("Resume run", recovery.transform, .40f, theme, recoveryActions, "Recover");
+            Button("Discard run", recovery.transform, .28f, theme, recoveryActions, "Discard");
+            Set(controller, "recoveryPanel", recovery);
+            Set(controller, "recoverySummary", summary);
+            Set(controller, "recoverButton", resume);
+
+            foreach (var panel in new[] { tutorial, recovery })
+            {
+                panel.SetActive(false);
+                PrefabUtility.SaveAsPrefabAssetAndConnect(panel, output + "/" + panel.name + ".prefab", InteractionMode.AutomatedAction);
+            }
         }
 
         /// <summary>Score/time labels, target board and tap target, controller-driven result buttons. Returns the tap target.</summary>

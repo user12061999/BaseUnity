@@ -1132,6 +1132,8 @@
         "BaseUnity.Energy",
         "BaseUnity.Progression",
         "BaseUnity.Levels",
+        "BaseUnity.FlowEconomy",
+        "BaseUnity.Save",
         "BaseUnity.UI",
         "Unity.ugui"
       ],
@@ -1139,6 +1141,9 @@
       "files": [
         "Runtime/ModularPlayableDemo/PlayableDemoConfig.cs",
         "Runtime/ModularPlayableDemo/PlayableDemoController.cs",
+        "Runtime/ModularPlayableDemo/PlayableDemoSession.cs",
+        "Runtime/ModularPlayableDemo/DemoSaveModule.cs",
+        "Runtime/ModularPlayableDemo/DemoProfileWindow.cs",
         "Runtime/ModularPlayableDemo/LevelPreviewCard.cs",
         "Runtime/ModularPlayableDemo/LevelSelectPopup.cs",
         "Runtime/ModularPlayableDemo/LevelTile.cs",

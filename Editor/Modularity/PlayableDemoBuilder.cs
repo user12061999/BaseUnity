@@ -133,7 +133,7 @@ namespace BaseUnity.Modularity
             var preview = CreateLevelPreview(home.transform, controller, theme);
             CreateLevelSelect(economyCanvas.transform, controller, theme, output);
             var target = LayoutIngame(flowView, gameCanvas, controller, theme);
-            CreateSessionPanels(home, (Component)Field(flowView, "ingame"), controller, theme, output);
+            CreateSessionPanels(preview.transform, (Component)Field(flowView, "ingame"), controller, theme, output);
 
             // 6. Save prefabs, scenes and build settings.
             PrefabUtility.SaveAsPrefabAssetAndConnect(wallet.gameObject, output + "/WalletBar.prefab", InteractionMode.AutomatedAction);
@@ -240,25 +240,28 @@ namespace BaseUnity.Modularity
             BindTheme(card, theme, true);
             var view = Add(card, "BaseUnity.Demo.LevelPreviewCard");
             Set(controller, "preview", view);
-            var title = Label("Level", card.transform, 0, theme);
+            var content = Node("Level details", card.transform);
+            Full(content);
+            Set(view, "standardContent", content);
+            var title = Label("Level", content.transform, 0, theme);
             Position(title, .84f, .15f);
             Set(view, "title", title);
-            var details = Label("Targets", card.transform, 0, theme);
+            var details = Label("Targets", content.transform, 0, theme);
             Position(details, .68f, .15f);
             Set(view, "details", details);
-            var reward = Label("Rewards", card.transform, 0, theme);
+            var reward = Label("Rewards", content.transform, 0, theme);
             Position(reward, .52f, .16f);
             Set(reward, "resizeTextForBestFit", true);
             Set(view, "rewardLabel", reward);
-            var wait = Label("Ready", card.transform, 0, theme);
+            var wait = Label("Ready", content.transform, 0, theme);
             Position(wait, .40f, .12f);
             Set(view, "waitLabel", wait);
-            var play = Button("Play", card.transform, 0, theme, view, "Play");
-            var refill = Button("Refill", card.transform, 0, theme, view, "Refill");
+            var play = Button("Play", content.transform, 0, theme, view, "Play");
+            var refill = Button("Refill", content.transform, 0, theme, view, "Refill");
             Rect(play.gameObject, new Vector2(.05f,.21f), new Vector2(.48f,.39f), Vector2.zero, Vector2.zero);
             Rect(refill.gameObject, new Vector2(.52f,.21f), new Vector2(.95f,.39f), Vector2.zero, Vector2.zero);
-            var choose = Button("Choose level", card.transform, 0, theme, view, "ChooseLevel");
-            var resume = Button("Continue", card.transform, 0, theme, view, "Continue");
+            var choose = Button("Choose level", content.transform, 0, theme, view, "ChooseLevel");
+            var resume = Button("Continue", content.transform, 0, theme, view, "Continue");
             Rect(choose.gameObject, new Vector2(.05f,.01f), new Vector2(.48f,.19f), Vector2.zero, Vector2.zero);
             Rect(resume.gameObject, new Vector2(.52f,.01f), new Vector2(.95f,.19f), Vector2.zero, Vector2.zero);
             var continueLabel = Components(resume, "UnityEngine.UI.Text").Single();
@@ -323,7 +326,7 @@ namespace BaseUnity.Modularity
             popup.SetActive(false);
         }
 
-        private static void CreateSessionPanels(Component home, Component ingame, Component controller, ScriptableObject theme, string output)
+        private static void CreateSessionPanels(Component card, Component ingame, Component controller, ScriptableObject theme, string output)
         {
             GameObject Overlay(string name, Component parent)
             {
@@ -343,13 +346,22 @@ namespace BaseUnity.Modularity
             Set(controller, "tutorialPanel", tutorial);
             Set(controller, "tutorialBody", body);
 
-            var recovery = Overlay("InterruptedRun", home);
+            var recovery = Overlay("InterruptedRun", card);
             var recoveryActions = Add(recovery, "BaseUnity.Demo.DemoPanelActions");
-            Label("Unfinished run", recovery.transform, .68f, theme);
-            var summary = Label("Run progress", recovery.transform, .55f, theme);
+            Position(Label("Unfinished run", recovery.transform, 0, theme), .73f, .21f);
+            var summary = Label("Run progress", recovery.transform, 0, theme);
+            Position(summary, .41f, .30f);
             Set(summary, "resizeTextForBestFit", true);
-            var resume = Button("Resume run", recovery.transform, .40f, theme, recoveryActions, "Recover");
-            Button("Discard run", recovery.transform, .28f, theme, recoveryActions, "Discard");
+            var resume = Button("Resume run", recovery.transform, 0, theme, recoveryActions, "Recover");
+            var discard = Button("Discard run", recovery.transform, 0, theme, recoveryActions, "Discard");
+            Rect(resume.gameObject, new Vector2(.04f,.07f), new Vector2(.59f,.34f), Vector2.zero, Vector2.zero);
+            Rect(discard.gameObject, new Vector2(.63f,.07f), new Vector2(.96f,.34f), Vector2.zero, Vector2.zero);
+            var primary = Components(resume, "UnityEngine.UI.Text").Single();
+            var secondary = Components(discard, "UnityEngine.UI.Text").Single();
+            Set(primary, "resizeTextForBestFit", true);
+            Set(secondary, "resizeTextForBestFit", true);
+            Set(controller, "recoveryPrimaryLabel", primary);
+            Set(controller, "recoverySecondaryLabel", secondary);
             Set(controller, "recoveryPanel", recovery);
             Set(controller, "recoverySummary", summary);
             Set(controller, "recoverButton", resume);
@@ -411,20 +423,32 @@ namespace BaseUnity.Modularity
             Set(controller, "statusLabel", status);
             var win = ((Component)Field(flowView, "win")).transform;
             var lose = ((Component)Field(flowView, "lose")).transform;
-            Set(controller, "winTitle", Get(win.Find("Win").gameObject, "UnityEngine.UI.Text"));
+            var title = Get(win.Find("Win").gameObject, "UnityEngine.UI.Text");
+            Set(controller, "winTitle", title);
+            Position(title, .87f, .08f);
+            Set(controller, "winTimeLabel", Label("", win, .78f, theme));
+            Set(controller, "previousBestLabel", Label("", win, .70f, theme));
+            var record = Label("New record", win, .62f, theme);
+            Set(controller, "newRecordLabel", record);
+            record.gameObject.SetActive(false);
             Set(controller, "nextLevelButton", Field(flowView, "nextButton"));
-            Set(controller, "nextCostLabel", Label("", win, .51f, theme));
-            Position((Component)Field(flowView, "nextButton"), .40f);
-            Position(Components(win, "UnityEngine.UI.Button").Single(c => c.name == "Retry"), .29f);
-            Position(Components(win, "UnityEngine.UI.Button").Single(c => c.name == "Home"), .18f);
+            Set(controller, "nextCostLabel", Label("", win, .42f, theme));
+            Position((Component)Field(flowView, "nextButton"), .32f);
+            Position(Components(win, "UnityEngine.UI.Button").Single(c => c.name == "Retry"), .22f);
+            Position(Components(win, "UnityEngine.UI.Button").Single(c => c.name == "Home"), .12f);
             Set(controller, "loseProgressLabel", Label("", lose, .55f, theme));
+            var retry = Components(lose, "UnityEngine.UI.Button").Single(c => c.name == "Retry");
+            var retryLabel = Components(retry, "UnityEngine.UI.Text").Single();
+            Set(retryLabel, "resizeTextForBestFit", true);
+            Set(controller, "loseRetryButton", retry);
+            Set(controller, "loseRetryLabel", retryLabel);
             var winSummary = Label("", win, .65f, theme);
             var loseSummary = Label("", lose, .65f, theme);
             winSummary.name = "Win Rewards";
             loseSummary.name = "Loss Rewards";
             Set(winSummary, "resizeTextForBestFit", true);
             Set(loseSummary, "resizeTextForBestFit", true);
-            Position(winSummary, .61f, .17f);
+            Position(winSummary, .51f, .10f);
             Position(loseSummary, .64f, .15f);
             Set(controller, "winSummary", winSummary);
             Set(controller, "loseSummary", loseSummary);

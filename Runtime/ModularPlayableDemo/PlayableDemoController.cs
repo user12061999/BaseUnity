@@ -21,7 +21,11 @@ namespace BaseUnity.Demo
         public LevelPreviewCard preview;
         public LevelSelectPopup levelSelect;
         public Text winTitle, nextCostLabel, loseProgressLabel;
-        public Button nextLevelButton;
+        public Button nextLevelButton, loseRetryButton;
+        public Text winTimeLabel, previousBestLabel, newRecordLabel, loseRetryLabel;
+        private long previousBest;
+        private long ElapsedMilliseconds => Math.Max(1L, (long)Math.Round(elapsedSeconds * 1000));
+        private static string Seconds(long ms) => (ms / 1000m).ToString("0.000", System.Globalization.CultureInfo.InvariantCulture);
         private readonly SortedDictionary<string,long> rewardTotals = new SortedDictionary<string,long>(StringComparer.Ordinal);
         private string resultReward;
         private GameFlowService flow;
@@ -48,6 +52,7 @@ namespace BaseUnity.Demo
                 root.Services.TryGet(out catalog);
                 root.Services.TryGet(out levels);
                 if (recoveryPanel) bridge = root.Services.Get<BaseUnity.FlowEconomy.FlowEconomyBridge>();
+                BindRecoveryLabels();
                 if (catalog ? catalog.levels.Any(level => level.energyCost > energy.Capacity) : cost > energy.Capacity)
                     throw new InvalidOperationException("Run energy cost exceeds capacity");
                 if (!catalog && (flow.Phase==GamePhase.Bootstrap||flow.Phase==GamePhase.Home)) {
@@ -74,6 +79,9 @@ namespace BaseUnity.Demo
         private void Update()
         {
             if(!ready) { Bind();return; }
+#if UNITY_EDITOR
+            if (!presetStarted && flow.Phase == GamePhase.Home) StartEditorPreset();
+#endif
             if (flow.CanPlay && paid && !waitingForTutorial)
             {
                 if (score < goal && remaining > 0)
@@ -99,6 +107,7 @@ namespace BaseUnity.Demo
                     resultReward = null;
                     rewardTotals.Clear();
                     var level = catalog ? catalog.levels[flow.Level - 1] : null;
+                    previousBest = levels && level != null ? levels.BestMilliseconds(level.id) : 0;
                     remaining = level?.seconds ?? seconds;
                     goal = level?.targets ?? (int)Math.Min(10000,(long)firstTarget+(long)(flow.Level-1)*step);
                     cost = level?.energyCost ?? config.energyPerRun;
@@ -135,7 +144,7 @@ namespace BaseUnity.Demo
                 refillButton.interactable=flow.Phase==GamePhase.Home&&energy.Current<energy.Capacity&&store.Balance("coin")>=refillPrice;
                 var label=refillButton.GetComponentInChildren<Text>();if(label)label.text="Refill "+refillPrice+" coin";
             }
-            if (preview && flow.Phase == GamePhase.Home)
+            if (preview && flow.Phase == GamePhase.Home && !(recoveryPanel && recoveryPanel.activeSelf))
             {
                 int number = previewLevel == 0 ? flow.Level : previewLevel;
                 var level = catalog ? catalog.levels[number - 1] : null;
@@ -195,11 +204,22 @@ namespace BaseUnity.Demo
             if (won)
             {
                 if (winTitle) winTitle.text = last ? "All levels complete" : "LEVEL COMPLETE";
+                if (winTimeLabel) winTimeLabel.text = $"Finish time: {Seconds(ElapsedMilliseconds)}s";
+                if (previousBestLabel) previousBestLabel.text = !levels ? "" : previousBest == 0 ? "No previous best" :
+                    $"Previous best: {Seconds(previousBest)}s";
+                if (newRecordLabel) newRecordLabel.gameObject.SetActive(levels && flow.CanLeaveResult &&
+                    previousBest > 0 && ElapsedMilliseconds < previousBest &&
+                    levels.BestMilliseconds(catalog.levels[flow.Level - 1].id) == ElapsedMilliseconds);
                 if (nextLevelButton) nextLevelButton.gameObject.SetActive(!last);
                 if (nextCostLabel) nextCostLabel.text = last ? "" :
                     $"Next level: {(catalog ? catalog.levels[flow.Level].energyCost : config.energyPerRun)} energy";
             }
-            else if (loseProgressLabel) loseProgressLabel.text = $"Targets: {score} / {goal}";
+            else
+            {
+                if (loseProgressLabel) loseProgressLabel.text = $"Targets remaining: {Math.Max(0, goal - score)}";
+                if (loseRetryLabel) loseRetryLabel.text = $"Retry · {cost} energy";
+                if (loseRetryButton) loseRetryButton.interactable = flow.CanLeaveResult && energy.Current >= cost;
+            }
         }
         private void MoveTarget()
         {
@@ -220,7 +240,7 @@ namespace BaseUnity.Demo
         private void FinishRun()
         {
             if (!Checkpoint()) { flow.Pause(); return; }
-            if (score >= goal) flow.Win(Math.Max(1L, (long)Math.Round(elapsedSeconds * 1000)));
+            if (score >= goal) flow.Win(ElapsedMilliseconds);
             else flow.Lose();
         }
         private async void StartRun(Func<Task<bool>> command, int level)

@@ -5,6 +5,7 @@ namespace BaseUnity.Demo
 {
     public sealed class LevelPreviewCard : MonoBehaviour
     {
+        public GameObject standardContent;
         public Text title, details, waitLabel;
         public Button playButton, refillButton, continueButton;
         public Text refillLabel, rewardLabel, continueLabel;

@@ -510,6 +510,23 @@ Theo yêu cầu mới, đợt này **chỉ cập nhật code**: không chạy Un
 Các số kiểm chứng v0.23–v0.26 ở trên là lịch sử, không phải kết quả của v0.27.
 Bộ demo/generator và luồng update cần được compile/chạy thử khi bạn chủ động quay lại bước kiểm thử.
 
+## Thẻ lượt dở, kết quả và trạng thái mẫu (v0.33)
+
+Cập nhật Module Manager cùng các package của **Complete Playable Demo**, rồi tạo demo trong thư mục mới bằng **Tools > BaseUnity > Create Complete Playable Demo**. Trong `LevelPreviewCard.prefab`, phần `InterruptedRun` hiển thị lượt đang lưu. Bạn có thể vào Shop, nhận thưởng nhiệm vụ và quay lại Home để chơi tiếp. **Bỏ lượt** mở hai lựa chọn **Giữ lượt** và **Xác nhận bỏ lượt**.
+
+Popup Win hiển thị thời gian của lượt vừa hoàn thành và kỷ lục trước khi bắt đầu lượt. **Kỷ lục mới** xuất hiện khi thời gian nhanh hơn kỷ lục cũ và kết quả đã lưu. Lần thắng đầu tiên tạo mốc để so cho các lượt sau. Popup Lose hiển thị số mục tiêu còn thiếu và chi phí trên nút **Chơi lại**.
+
+Ở **Tools > BaseUnity > Demo Profile**, bật **Use developer profile**, chọn **Starting state**, rồi vào Play Mode từ scene Bootstrap của demo.
+
+| Starting state | Giao diện khi vào demo |
+| --- | --- |
+| New Player | Home của người chơi mới. Lượt đầu hiển thị hướng dẫn nếu đã bật. |
+| Low Energy | Home với 1 năng lượng, hoặc 0 nếu sức chứa chỉ có 1. |
+| Interrupted Run | Home với một lượt đã trả năng lượng và đang chơi dở ở màn 3, hoặc màn cuối nếu catalog ngắn hơn. |
+| Final Victory | Popup Win khi chơi lại màn cuối và cải thiện kỷ lục cũ. |
+
+Mỗi lần vào Play Mode với một trong bốn trạng thái này, demo dùng thư mục save mới trong `Temp/BaseUnityDemoProfiles`. Chọn **Saved Developer Profile** nếu muốn giữ tiến độ chỉnh tay qua nhiều lần Play.
+
 ## Hướng dẫn lượt đầu, chơi tiếp và profile demo (v0.32)
 
 Cập nhật Module Manager và các package của bộ **Complete Playable Demo**. Chọn **Tools > BaseUnity > Create Complete Playable Demo** và tạo vào thư mục mới để nhận hai prefab có thể chỉnh theme, `FirstPlayTutorial.prefab` và `InterruptedRun.prefab`.

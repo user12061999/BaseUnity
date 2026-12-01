@@ -27,6 +27,14 @@ namespace BaseUnity.Demo
                     SessionState.SetBool(DemoSaveModule.ProfilePreference, selected);
                     result = null;
                 }
+                if (selected)
+                {
+                    var preset = (DemoProfilePreset)SessionState.GetInt(DemoSaveModule.PresetPreference, 0);
+                    var next = (DemoProfilePreset)EditorGUILayout.EnumPopup("Starting state", preset);
+                    if (next != preset) SessionState.SetInt(DemoSaveModule.PresetPreference, (int)next);
+                    if (next != DemoProfilePreset.SavedDeveloperProfile)
+                        EditorGUILayout.HelpBox("This preview starts with fresh temporary saves each time you enter Play Mode.", MessageType.Info);
+                }
             }
             var root = ModuleBootstrap.Instance;
             var demo = root ? root.GetComponent<PlayableDemoController>() : null;

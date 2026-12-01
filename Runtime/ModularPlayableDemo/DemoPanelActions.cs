@@ -7,7 +7,7 @@ namespace BaseUnity.Demo
     {
         private PlayableDemoController Controller => GetComponentInParent<PlayableDemoController>();
         public void Acknowledge() => Controller?.AcknowledgeTutorial();
-        public void Recover() => Controller?.RecoverRun();
+        public void Recover() => Controller?.PrimaryRecoveryAction();
         public void Discard() => Controller?.DiscardRun();
         public void Home() => Controller?.Home();
         public void Retry() => Controller?.Retry();

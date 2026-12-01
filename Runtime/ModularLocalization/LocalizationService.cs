@@ -70,6 +70,11 @@ namespace BaseUnity.Localization
             foreach (string p in pairs.Concat(new[] {
                 "Tap the target before time runs out.|Chạm vào mục tiêu trước khi hết giờ.", "Got it|Đã hiểu",
                 "Unfinished run|Lượt đang chơi", "Resume run|Chơi tiếp", "Discard run|Bỏ lượt",
+                "Confirm discard|Xác nhận bỏ lượt", "Keep run|Giữ lượt",
+                "Discard this run? Spent energy will not be returned.|Bỏ lượt này? Năng lượng đã dùng sẽ không được hoàn lại.",
+                "Finish time: {0}s|Thời gian hoàn thành: {0:0.000} giây", "Previous best: {0}s|Kỷ lục cũ: {0:0.000} giây",
+                "No previous best|Chưa có kỷ lục trước đó", "New record|Kỷ lục mới",
+                "Targets remaining: {0}|Còn thiếu {0} mục tiêu", "Retry · {0} energy|Chơi lại · {0} năng lượng",
                 "Saved level unavailable|Màn đã lưu không còn trong danh mục",
                 "Level {0} · {1} / {2} targets · {3}s|Màn {0} · {1} / {2} mục tiêu · {3} giây",
                 "Choose level|Chọn màn", "Continue|Tiếp tục", "Continue · Level {0}|Tiếp tục · Màn {0}",

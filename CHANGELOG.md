@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.33.0
+
+- Show unfinished runs inside the Home level card. Keep Shop and Quests accessible and require confirmation before discarding a paid run.
+- Show finish time, previous best and a badge for an improved saved record. Show remaining targets and the retry energy cost on loss.
+- Add four fresh Play Mode previews to Demo Profile: new player, low energy, interrupted run and final victory.
+- Source review only.
+
 ## 0.32.0
 
 - Add an editable first-play tutorial to the complete playable demo. Acknowledgement starts the clock and is saved per tutorial ID.

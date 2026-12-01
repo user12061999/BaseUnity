@@ -93,6 +93,26 @@ namespace BaseUnity.Levels
         }
 
 #if UNITY_EDITOR
+        // Seed a previously completed campaign for the temporary final-victory preview.
+        public bool EditorPrepareFinalReplay(long previousBestMilliseconds)
+        {
+            if (flow.Phase != GamePhase.Home || previousBestMilliseconds <= 0) return false;
+            int last = catalog.levels.Length - 1;
+            var result = store.Transact("levels.editor:" + Guid.NewGuid().ToString("N"), tx => {
+                foreach (var level in catalog.levels)
+                {
+                    tx.Write(Unlocked(level.id), 1);
+                    tx.Write(Won(level.id), 1);
+                }
+                tx.Write(Best(catalog.levels[last].id), previousBestMilliseconds);
+                Select(tx, last);
+                return true;
+            }, ReceiptRetention.Recent);
+            if (result != TransactionResult.Success) return false;
+            RestoreHomeSelection();
+            return true;
+        }
+
         public bool EditorUnlockAndSelect(int number)
         {
             if (flow.Phase != GamePhase.Home || number < 1 || number > catalog.levels.Length) return false;

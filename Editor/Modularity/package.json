@@ -1,0 +1,12 @@
+{
+  "name": "com.baseunity.module-manager",
+  "version": "0.35.0",
+  "displayName": "BaseUnity Module Manager",
+  "description": "Choose and install BaseUnity modules from a local source repository.",
+  "unity": "6000.0",
+  "dependencies": {
+    "com.unity.modules.imgui": "1.0.0",
+    "com.unity.modules.jsonserialize": "1.0.0",
+    "com.unity.modules.textrendering": "1.0.0"
+  }
+}

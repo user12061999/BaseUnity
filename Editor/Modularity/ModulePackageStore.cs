@@ -31,7 +31,17 @@ namespace BaseUnity.Modularity
     {
         public string[] selected, added, updated, removed;
         public string version;
-        public string Summary => "Install/update: " + string.Join(", ", added.Concat(updated)) + "\nRemove: " + string.Join(", ", removed);
+        public string Summary
+        {
+            get
+            {
+                var lines = new List<string>();
+                if (added.Length > 0) lines.Add("Install: " + string.Join(", ", added));
+                if (updated.Length > 0) lines.Add("Update: " + string.Join(", ", updated));
+                if (removed.Length > 0) lines.Add("Remove: " + string.Join(", ", removed));
+                return lines.Count > 0 ? string.Join("\n", lines) : "No packages to change.";
+            }
+        }
     }
 
     /// <summary>

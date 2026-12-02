@@ -22,7 +22,15 @@ namespace BaseUnity.Modularity
     {
         public static string SourceVersion(string repository) => Version(repository);
         public static string InstalledVersion(string repository,string project,string id)
-        { var module=ReadCatalog(repository).modules.Single(m=>m.id==id);string dir=PackagePath(project,module);if(!Directory.Exists(dir))return null;try { return Receipt(dir).version??"unknown"; }catch(Exception) { return "unmanaged"; } }
+            => InstalledVersion(project, ReadCatalog(repository).modules.Single(m => m.id == id));
+
+        internal static string InstalledVersion(string project, ModuleDefinition module)
+        {
+            string directory = PackagePath(project, module);
+            if (!Directory.Exists(directory)) return null;
+            try { return Receipt(directory).version ?? "unknown"; }
+            catch (Exception) { return "unmanaged"; }
+        }
         public static int? CompareVersions(string first,string second)
         {
             var pattern=@"\A(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?\z";

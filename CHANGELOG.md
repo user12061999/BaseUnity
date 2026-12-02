@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.35.0
+
+- Install the Editor-only Module Manager from the submodule as a local Unity package. Start new projects with a short Core setup guide and a timer example. The full legacy bundle guide lives in LEGACY.md.
+- Simplify Module Manager around feature selection, preview and scene setup. Search individual modules or add a preset without replacing other selections. Group maintenance, SDK and sample tools under a foldout.
+- Read the catalog once on window load and recalculate dependencies when the selection changes. Select an existing scene bootstrap on repeated setup.
+- Avoid temporary allocations in the idle Core timer tick. Source review only.
+
 ## 0.34.0
 
 - Extract the tap objective into a replaceable gameplay component with progress, failure and checkpoint hooks.

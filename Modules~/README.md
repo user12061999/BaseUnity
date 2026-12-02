@@ -1,4 +1,6 @@
-# BaseUnity selective modules — v0.28
+# BaseUnity — tra cứu module
+
+Nếu bạn mới dùng base, hãy làm theo [hướng dẫn cài Core và ví dụ đầu tiên](../README.md). Trang này dành cho lúc cần tra phụ thuộc, cấu hình một module hoặc cập nhật package.
 
 Các module cài riêng: **Core, Save, Audio, Pooling, MobileInput, GameFlow, UI, Wallet/Rewards, Shop, Daily Reward, Quests, Achievements, Energy, Player Progression, Purchasing (IAP), Popups, Time Guard, Server Time, Remote Config, Analytics**.
 Mỗi chức năng kinh tế có UI module riêng; prefab mẫu chỉ sinh khi bấm tạo mẫu. Source chỉ được đóng gói theo catalog.
@@ -18,20 +20,18 @@ Localization, GameFlow Economy, Ads/Consent/Firebase facades, simulation và SDK
    ```
 
    ```sh
-   git submodule add https://github.com/user12061999/BaseUnity.git Tools/BaseUnity
+   git submodule add -b feature/v0.28-modules https://github.com/user12061999/BaseUnity.git Tools/BaseUnity
    git submodule update --init --recursive
    ```
 
-3. Copy **thư mục `Tools/BaseUnity/Editor/Modularity`** vào `Assets/Editor/BaseUnityModules`.
-   Thư mục này chỉ chứa Module Manager/Store và asmdef Editor, không tham chiếu BaseUnity.Runtime.
-   Không copy Runtime/Editor/Tests của toàn bộ repo vào Assets. Không cài root package `com.baseunity.foundation`.
+3. Trong Unity Package Manager, chọn **+ → Install package from disk** và mở `Tools/BaseUnity/Editor/Modularity/package.json`. Công cụ Editor đọc mã nguồn trực tiếp từ submodule. Nếu dự án đã copy manager vào `Assets/Editor/BaseUnityModules`, tiếp tục cập nhật bản sao hiện có để tránh cài trùng.
 4. Mở **Tools > BaseUnity > Module Manager**, chọn repository `Tools/BaseUnity`, bấm Load.
-5. Chọn module, Preview changes, rồi Apply. Đợi Unity resolve package và compile.
-6. Bấm **Create bootstrap with installed modules**. Lưu scene rồi thêm gameplay của game.
+5. Giữ Core cho lần đầu hoặc mở **Choose individual modules** để thêm tính năng. Bấm **Preview changes → Apply changes** và chờ Unity nạp package.
+6. Mở scene khởi đầu, bấm **Create or select bootstrap** và lưu scene. Nếu scene đã có bootstrap, công cụ chọn đối tượng đó. Khi thêm module sau này, gắn component khởi tạo cần dùng vào bootstrap trong Inspector.
 
 Không cần thêm root repository vào manifest UPM. Module Manager tạo các **embedded packages**
-ở `Packages/com.baseunity.*`; Unity tự nhận package. File `Packages/manifest.json` của game không bị viết lại.
-Commit các embedded package đã chọn và Module Manager cùng game để build có thể chạy mà không cần bước generate lại.
+ở `Packages/com.baseunity.*`; Unity tự nhận package. Khi cài công cụ Editor từ đĩa, Unity ghi tham chiếu local package vào manifest của game.
+Commit manifest, lockfile, tham chiếu submodule và các embedded package đã chọn cùng game.
 Source submodule vẫn ở Tools, giúp theo dõi phiên bản và cập nhật.
 
 ## Dependency
@@ -124,7 +124,7 @@ Các prefab MobileJoystick cũ ở GameFlow vẫn dùng integration cũ. Không 
 
 - Pull submodule, Load/Preview rồi Apply để dựng lại package theo source mới.
 - Module bắt buộc được tự thêm; muốn gỡ Save phải bỏ Audio trước.
-- Bỏ chọn module và Apply để gỡ. Select none + Preview/Apply gỡ toàn bộ các package do manager quản lý.
+- Bỏ chọn module và Apply để gỡ. Trong **Maintenance, integrations and samples**, chọn **Select none**, rồi xem Preview và Apply để gỡ toàn bộ package do manager quản lý.
 - Các thư mục package/repository do công cụ quản lý phải là path thật, không phải junction/symlink.
 - File đã chỉnh trực tiếp trong package, file thêm thủ công hoặc package trùng tên không có receipt sẽ chặn thao tác.
   Hãy đưa sửa đổi về source/fork hoặc tự giải quyết khác biệt; manager không ghi đè chúng.
@@ -301,16 +301,15 @@ Shop UI-only sinh đúng 3 prefab (WalletBar, ShopPopup, EconomyRoot), không si
 
 ## Preset và kiểm tra build (v0.26)
 
-Sau khi pull repo, copy lại **toàn bộ Editor/Modularity** sang project game để cập nhật manager/validator cùng phiên bản catalog.
-Trong Module Manager chọn preset rồi **Use preset → Preview changes → Apply**:
+Manager cài dạng local package dùng phiên bản trong submodule. Nếu đang dùng bản sao trong Assets, sau khi pull repo hãy copy lại **toàn bộ Editor/Modularity** để cập nhật manager/validator cùng phiên bản catalog.
+Trong Module Manager chọn preset rồi **Add preset → Preview changes → Apply changes**.
 
 - Minimal: chỉ Core.
 - GameFlow + UI: Core + GameFlow + UI + bridge.
 - Mobile Offline: luồng game/UI, input, audio/pooling, economy/UI, localization/UI và GameFlow Economy; không có SDK/ads/firebase.
 - SDK simulation: facade + provider mô phỏng Ads/Consent/Firebase; không có SDK vendor và không kéo Wallet/GameFlow.
 
-Use preset **thay thế lựa chọn hiện tại**; Preview hiển thị các package sẽ cài/gỡ. Dòng summary hiển thị dependency và số script,
-không tính mã SDK vendor. Bạn vẫn có thể sửa từng checkbox trước Apply. Backup và bảo vệ file đã chỉnh giữ nguyên.
+**Add preset** giữ những module đang chọn. Để chuyển hẳn sang bộ khác, dùng **Maintenance, integrations and samples → Replace selection with preset**. Preview hiển thị các package sẽ cài, cập nhật hoặc gỡ. Bạn có thể thay đổi từng lựa chọn trước Apply.
 
 **Tools > BaseUnity > Validate Modular Build** (hoặc nút trong manager) kiểm tra scene enabled trong Build Settings bằng preview scene.
 Kiểm tra không khởi tạo SDK và không lưu/thay scene đang mở: missing script/reference, panel/button chưa gán,
@@ -482,7 +481,7 @@ XP đã commit không được cộng lại. Không gắn bridge này rồi tự
 
 ## Xem phiên bản và xử lý file sửa trong module (v0.27)
 
-Copy lại toàn bộ Editor/Modularity, mở **Review versions, changes and local edits** trong Module Manager
+Với bản sao trong Assets, copy lại toàn bộ Editor/Modularity. Mở **Review versions, changes and local edits** trong phần **Maintenance, integrations and samples** của Module Manager
 hoặc **Tools > BaseUnity > Review Module Updates**.
 
 - Hiện version đã cài → version repo đang checkout, trạng thái up to date/update available/installed newer/source changed.

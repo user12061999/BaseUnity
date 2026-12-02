@@ -36,7 +36,8 @@ namespace BaseUnity.Time
             if (float.IsNaN(scaledDelta) || float.IsInfinity(scaledDelta) || scaledDelta < 0 ||
                 float.IsNaN(unscaledDelta) || float.IsInfinity(unscaledDelta) || unscaledDelta < 0)
                 throw new ArgumentOutOfRangeException(nameof(scaledDelta));
-            var errors = new List<Exception>();
+            if (timers.Count == 0) return;
+            List<Exception> errors = null;
             foreach (var timer in timers.ToArray())
             {
                 if (timer.IsCancelled) continue;
@@ -46,10 +47,14 @@ namespace BaseUnity.Time
                 if (timer.Interval > 0) timer.Remaining = timer.Interval;
                 else timer.Dispose();
                 try { callback(); }
-                catch (Exception error) { errors.Add(error); }
+                catch (Exception error)
+                {
+                    if (errors == null) errors = new List<Exception>();
+                    errors.Add(error);
+                }
             }
             timers.RemoveAll(timer => timer.IsCancelled);
-            if (errors.Count > 0) throw new AggregateException(errors);
+            if (errors != null) throw new AggregateException(errors);
         }
 
         public void Dispose()
